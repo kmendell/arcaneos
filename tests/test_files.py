@@ -24,6 +24,19 @@ except ImportError:
 
 
 class FileTests(unittest.TestCase):
+    def test_nightly_does_not_need_the_github_api(self):
+        script = (ROOT / "usr/local/sbin/arcaneos-firstboot").read_text()
+        step = script[script.index("t3code() {"):].split("\n}\n", 1)[0] + "\n}\n"
+        mocks = 'set -euo pipefail\ncurl() { printf "%s" "$answer"; [[ -n $answer ]]; }\nas_user() { [[ $1 != *install.sh* ]] || echo "${1#*| }"; }\n'
+        new = "0.1.19-nightly.20270101.7124"
+        for channel, answer, version in (("nightly", json.dumps({"latest": "0.1.18", "nightly": new}), new), ("nightly", "", ""),
+                                         ("nightly", "<html>", ""), ("nightly", '{"nightly":"1;reboot"}', ""),
+                                         ("nightly", "{}", ""), ("stable", json.dumps({"nightly": new}), "")):
+            with self.subTest(channel=channel, answer=answer):
+                out = subprocess.run(["bash", "-c", mocks + step + "t3code"], check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     env={"PATH": os.environ["PATH"], "T3CODE_CHANNEL": channel, "answer": answer}).stdout
+                self.assertEqual(out, f"T3CODE_CHANNEL={channel} T3CODE_VERSION={version} sh\n")
+
     def test_one_core_stays_free(self):
         script = (ROOT / "usr/local/lib/systemd/system-generators/arcaneos-cores").read_text()
         for online, possible, cores in ((8, "0-11", "1-11"), (4, "0-3", "1-3"), (2, "0-127", None)):

@@ -48,6 +48,9 @@ The PC still answers while agents build, a VM tells its host more, and an ISO ca
 ### New installs only
 
 - **Your skills** come with the ISO when `ARCANEOS_SKILLS` in `build.env` names their folder.
+- **The first start no longer stops at T3 Code** with `HTTP 403`. That came from a limit of GitHub for
+  each network, so the version of nightly comes from npm now.
+- **The repo is `kmendell/arcaneos` now.** GitHub forwards the old links.
 
 ## v0.1.1
 
