@@ -113,7 +113,8 @@ stick/layer.sh
 ARCANEOS_LAYER=$PWD/stick/.cache/arcaneos-packages.squashfs tests/vm-install.sh
 ```
 
-The Release workflow builds the layer in the same way, and publishes it. It installs nothing. The
+The Release workflow takes the layer of the last release. It builds a new one in the same way when
+something in it changed, or after 14 days. It installs nothing. The
 Install test workflow installs the newest release in a VM each night, and any commit on request.
 
 `main` can be broken. People install the [newest release](https://github.com/kmendell/arcaneos/releases/latest).

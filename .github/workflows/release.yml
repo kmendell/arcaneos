@@ -2,8 +2,8 @@
 # README. When that commit is on main, tag it:
 #   git push origin HEAD:refs/tags/v0.2.0
 #
-# The fast checks must pass. Then this builds the package layer and publishes it. It installs
-# nothing: vm-install.yml installs the newest release in a VM each night, and on request.
+# The fast checks must pass. Most releases take the package layer of the last one, so they need a few
+# minutes. This installs nothing: vm-install.yml installs the newest release in a VM each night, and on request.
 #
 # To take a broken release back, mark it as a prerelease. "Latest" is then the
 # release before it, and the setup prompt gets that one:
@@ -61,13 +61,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the files of the last release
+      # The first boot installs newer packages anyway. So take the layer of the last release, unless
+      # something that it is made of changed, or it is older than 14 days.
+      - name: Take the package layer of the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh release view --json tagName --jq .tagName) || exit 0
+          iso() { git show "$1:stick/build.sh" | grep '^iso_'; }
+          git diff --quiet "$last" HEAD -- stick/layer.sh stick/root/usr/local/lib/arcaneos/packages.sh \
+            stick/root/etc/apt/sources.list.d stick/root/etc/apt/preferences.d || exit 0
+          [[ $(iso "$last") == "$(iso HEAD)" ]] || exit 0
+          gh release download "$last" --pattern 'arcaneos-packages.*' --dir stick/.cache
+          # These 4 bytes of a squashfs are the time when it was made.
+          made=$(od -An -tu4 -j8 -N4 stick/.cache/arcaneos-packages.squashfs)
+          (($(date +%s) - made < 14 * 86400)) || rm stick/.cache/arcaneos-packages.*
       - name: Build the package layer
         id: layer
         run: |
-          (($(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) >= 25)) ||
-            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
-          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xorriso squashfs-tools
-          stick/layer.sh
+          if [[ ! -s stick/.cache/arcaneos-packages.squashfs ]]; then
+            (($(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) >= 25)) ||
+              sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
+            sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xorriso squashfs-tools
+            stick/layer.sh
+          fi
           echo "sha256=$(sha256sum stick/.cache/arcaneos-packages.squashfs | cut -d' ' -f1)" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
