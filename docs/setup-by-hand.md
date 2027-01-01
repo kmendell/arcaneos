@@ -19,7 +19,7 @@ First install the tools that you need:
 Then get arcaneOS:
 
 ```sh
-sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
+sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/arcaneos/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
 cd ~/arcaneos
 ```
 

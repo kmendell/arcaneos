@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Question, idea, or hardware report
-    url: https://github.com/kmendell/t3os/discussions
+    url: https://github.com/kmendell/arcaneos/discussions
     about: Ask here, or say which PC works for you.
   - name: Problem in T3 Code itself
     url: https://github.com/pingdotgg/t3code/issues

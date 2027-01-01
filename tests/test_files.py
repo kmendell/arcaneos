@@ -253,10 +253,10 @@ class FileTests(unittest.TestCase):
         for path in repo.rglob("*"):
             name = path.relative_to(repo)
             if name != Path("bin/sync-upstream") and path.is_file() and not {".git", ".cache", "__pycache__"} & set(name.parts):
-                found = re.findall(r"github(?:usercontent)?\.com[/:](?:repos/)?([\w-]+)/t3os\b", path.read_text(errors="ignore"))
+                found = re.findall(r"github(?:usercontent)?\.com[/:](?:repos/)?([\w-]+/(?:t3os|arcaneos))\b", path.read_text(errors="ignore"))
                 if found:
                     owners[str(name)] = set(found)
-        self.assertEqual({name: who for name, who in owners.items() if who != {"kmendell"}}, {})
+        self.assertEqual({name: who for name, who in owners.items() if who != {"kmendell/arcaneos"}}, {})
         for name in ("README.md", "bin/arcaneos-doctor", "stick/root/usr/local/bin/arcaneos"):
             self.assertIn(name, owners)
 

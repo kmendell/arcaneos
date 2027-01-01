@@ -141,7 +141,7 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
 
   ```sh
   gh release verify-asset "v$(sed -n 's/^version=//p' ~/arcaneos/VERSION)" \
-    ~/arcaneos/stick/.cache/arcaneos-packages.squashfs --repo kmendell/t3os
+    ~/arcaneos/stick/.cache/arcaneos-packages.squashfs --repo kmendell/arcaneos
   ```
 
   If you do not want it, set `ARCANEOS_LAYER=none` when you make the stick. The PC then

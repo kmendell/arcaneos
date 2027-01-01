@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Callable, List, NamedTuple, Optional, Tuple
 from urllib.parse import urlencode
 
-GITHUB = "https://github.com/kmendell/t3os/releases"
+GITHUB = "https://github.com/kmendell/arcaneos/releases"
 INGEST = ""  # the server of T3 takes reports about t3os, not about arcaneOS
 # For tests. Every output that used one of them says so.
 RELEASES = os.environ.get("ARCANEOS_RELEASES_URL", GITHUB).rstrip("/")

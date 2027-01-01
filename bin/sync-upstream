@@ -16,7 +16,7 @@ from pathlib import Path
 
 SUBJECT = "chore: t3os {} with the names of arcaneOS"
 NAME = re.compile(
-    r"(?:pingdotgg|kmendell)(?P<slash>/|%2F)t3os\b"  # the address of the repo
+    r"pingdotgg(?P<slash>/|%2F)t3os\b"  # the address of the repo
     r"|t3os\.(?:dev|feedback|install_completed)\b"  # the site and the events of t3os stay
     r"|(?P<article>\b[Aa] `?)?(?P<name>t3os|T3OS)")
 PROSE = re.compile(r"(?<![\w/.~@-])(?P<article>\b[Aa] )?t3os(?![\w/-]|\.\w)")
@@ -24,7 +24,7 @@ PROSE = re.compile(r"(?<![\w/.~@-])(?P<article>\b[Aa] )?t3os(?![\w/-]|\.\w)")
 
 def new_name(match):
     if match["slash"]:
-        return f"kmendell{match['slash']}t3os"
+        return f"kmendell{match['slash']}arcaneos"
     if not match["name"]:
         return match[0]
     return (match["article"] or "").replace("a ", "an ").replace("A ", "An ") + ("ARCANEOS" if match["name"] == "T3OS" else "arcaneos")
