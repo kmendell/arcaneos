@@ -96,7 +96,7 @@ while :; do
   [[ $address == "$before" ]] || gateway='' dns=''
   router=$(plan "$address") || { error=$router; continue; }
   ask gateway "Gateway:    " "${gateway:-$router}" || exit 0
-  ask dns "DNS server: " "${dns:-$gateway}" || exit 0
+  ask dns "DNS server: " "${dns:-${ARCANEOS_DNS_TEMPLATE:-$gateway}}" || exit 0
   settings=$(plan "$address" "$gateway" "$dns" "$(cat "$net/$card/address")") || { error=$settings; continue; }
   error=''
   read -rsn1 -t 600 -p $'\n  Press Enter to use this, or any other key to change it.' key || exit 0

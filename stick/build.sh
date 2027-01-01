@@ -23,6 +23,8 @@
 #                                 install (docs/security.md). Off by default in arcaneOS.
 #   ARCANEOS_IP_TEMPLATE          such as 192.168.1.50/24: the installer shows it when it asks
 #                                 for a fixed IP address, and you change what is different.
+#   ARCANEOS_DNS_TEMPLATE         the DNS servers that it shows, with commas and no spaces
+#                                 (default: the gateway, which is right for most routers)
 #   TS_AUTHKEY_FILE, TS_TAGS      Tailscale: an auth key (tskey-auth-...) or an
 #                                 OAuth client secret (tskey-client-..., needs
 #                                 TS_TAGS, default tag:box). TS_AUTHKEY works too.
@@ -162,7 +164,7 @@ allowed = {
     "ARCANEOS_HOSTNAME_PREFIX", "ARCANEOS_TIMEZONE", "ARCANEOS_PASSWORD_HASH", "T3CODE_CHANNEL",
     "TS_AUTHKEY_FILE", "TS_AUTHKEY",
     "TS_TAGS", "ARCANEOS_HOME", "EXTRA_CMDLINE", "ARCANEOS_INSTALL_PING", "DO_NOT_TRACK", "ARCANEOS_LAYER",
-    "ARCANEOS_IP_TEMPLATE",
+    "ARCANEOS_IP_TEMPLATE", "ARCANEOS_DNS_TEMPLATE",
 }
 # Two ways to give the same setting: one in the environment also wins over the other in the file.
 pairs = [("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX"),
@@ -244,6 +246,7 @@ if [[ -r $tz/zone.tab && -r $tz/tzdata.zi ]]; then
   zone=$known
 fi
 [[ ${ARCANEOS_IP_TEMPLATE:-} =~ ^([0-9.]+/[0-9]+)?$ ]] || fail "ARCANEOS_IP_TEMPLATE must look like 192.168.1.50/24"
+[[ ${ARCANEOS_DNS_TEMPLATE:-} =~ ^[0-9a-fA-F.:,]*$ ]] || fail "ARCANEOS_DNS_TEMPLATE must be IP addresses, with commas and no spaces"
 [[ -z ${TS_AUTHKEY_FILE:-} ]] || TS_AUTHKEY=$(tr -d '[:space:]' <"$TS_AUTHKEY_FILE")
 
 fetch_iso
@@ -311,6 +314,7 @@ cp "$keys/ssh_host_ed25519_key" "$keys/ssh_host_ed25519_key.pub" "$stage/arcaneo
   echo "T3CODE_CHANNEL=$channel"
   echo "ARCANEOS_INSTALL_PING=$ping"
   echo "ARCANEOS_IP_TEMPLATE=${ARCANEOS_IP_TEMPLATE:-}"
+  echo "ARCANEOS_DNS_TEMPLATE=${ARCANEOS_DNS_TEMPLATE:-}"
   echo "ARCANEOS_LOCK_PASSWORD=$([[ -n ${ARCANEOS_PASSWORD_HASH:-} ]] && echo 0 || echo 1)"
 } >"$stage/arcaneos/settings"
 # Any valid hash when there is none: late.sh locks the password then.

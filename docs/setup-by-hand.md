@@ -53,6 +53,7 @@ on this computer. Add lines for more:
 | `ARCANEOS_USER=sam` | Another login name |
 | `ARCANEOS_TIMEZONE=Europe/Berlin` | Another time zone |
 | `ARCANEOS_IP_TEMPLATE=192.168.1.50/24` | The installer shows this address when it asks for a fixed one |
+| `ARCANEOS_DNS_TEMPLATE=1.1.1.1,9.9.9.9` | The same for the DNS servers, if your router is not one |
 | `TS_AUTHKEY_FILE=~/.config/arcaneos/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
 
 Make a Tailscale key that is **not** reusable. It works once, so nobody can use it

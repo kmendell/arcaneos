@@ -291,13 +291,13 @@ class StageTests(unittest.TestCase):
 class AddressTests(unittest.TestCase):
     """What network.sh asks, on a terminal of its own."""
 
-    def answer(self, *steps, template="192.168.1.50/24", wait="20"):
+    def answer(self, *steps, template="192.168.1.50/24", servers="", wait="20"):
         """Each step is a text to wait for, and the keys to press then. Returns netplan.yaml."""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             for name in ("network.sh", "screen.sh"):
                 shutil.copy(STICK / name, tmp)
-            (tmp / "settings").write_text(f"ARCANEOS_IP_TEMPLATE={template}\n")
+            (tmp / "settings").write_text(f"ARCANEOS_IP_TEMPLATE={template}\nARCANEOS_DNS_TEMPLATE={servers}\n")
             (tmp / "net/enp1s0/device").mkdir(parents=True)
             (tmp / "net/enp1s0/address").write_text("02:00:00:00:00:01\n")
             screen, terminal = pty.openpty()
@@ -325,7 +325,9 @@ class AddressTests(unittest.TestCase):
         self.assertIsNone(self.answer(("Press any key", "x"), ("IP address: ", "\x15\r")))  # Ctrl+U clears the line
 
     def test_enter_takes_what_is_shown(self):
-        text = self.answer(("Press any key", "\x1b[A"), ("IP address: ", "\r"), ("Gateway: ", "\r"), ("DNS server: ", "\r"), ("Press Enter", "\r"))
+        steps = ("Press any key", "\x1b[A"), ("IP address: ", "\r"), ("Gateway: ", "\r"), ("DNS server: ", "\r"), ("Press Enter", "\r")
+        self.assertIn("addresses: ['1.1.1.1', '9.9.9.9']", self.answer(*steps, servers="1.1.1.1,9.9.9.9"))
+        text = self.answer(*steps)
         for line in ('match: {macaddress: "02:00:00:00:00:01"}', 'addresses: ["192.168.1.50/24"]', 'via: "192.168.1.1"', "addresses: ['192.168.1.1']"):
             self.assertIn(line, text)
 
