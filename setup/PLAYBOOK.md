@@ -139,7 +139,7 @@ Choose each line yourself:
 | Claude Code, Codex | As on this machine, skipping providers off in T3 Code. Local sign-in is only a hint. Copy a proxy or API key; a Claude subscription makes a new token with `claude setup-token`; Codex signs in on the PC. On "no Claude" or "no Codex", leave the CLI unsigned in |
 | GitHub | If `gh` is signed in: sign in to their existing account (not a new account; never copy this machine's login), new SSH key on the PC, same git name. Mention signed commits only when signing is on here; say nothing when off |
 | What gets copied | One row per login, key or password leaving this computer, with source, never the value. Include a Claude subscription token (e.g. "A new Claude login for the PC", from `claude setup-token`). Do not list arcaneOS's SSH host key here; explain in the USB drive note that it is a separate key arcaneOS uses (not the user's own key) |
-| T3 Code | The channel on this machine, or stable |
+| T3 Code | The channel on this machine, or nightly |
 | How T3 Code reaches the box | T3 Connect if linked here (never guess or print the email). If `t3 connect status` was missing, pick the local network, and note they can switch to T3 Connect |
 | Agent screens | Always on. Do not mention them |
 
@@ -223,7 +223,7 @@ setting at its top. Use `*_FILE` settings for secrets. Example:
     ARCANEOS_USER=octocat
     ARCANEOS_HOSTNAME=minisforum-1
     ARCANEOS_TIMEZONE=Europe/Berlin
-    T3CODE_CHANNEL=stable
+    T3CODE_CHANNEL=nightly
 
 Write one literal `KEY=value` per line. Use absolute paths. Quote values with
 spaces, quotes or `#` using Python's `shlex.quote`. Outside quotes, `#` starts

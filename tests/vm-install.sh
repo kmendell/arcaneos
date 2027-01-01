@@ -18,7 +18,7 @@
 #   RTC_OFFSET       hardware clock error (default "+400 days", so TLS
 #                    certificates look expired. Try "+7 hours" too)
 #   VM_MEMORY        default 10G. 6G is enough, for a host with less RAM
-#   T3CODE_CHANNEL   default stable, what people get
+#   T3CODE_CHANNEL   default nightly, what people get
 #   ARCANEOS_LAYER       the package layer to test (stick/layer.sh), or none. By default a
 #                    release tests its own, and a clone has none
 # Needs KVM, passwordless sudo, qemu-system-x86, qemu-utils, ovmf, xorriso,
@@ -38,7 +38,7 @@ rm -rf "$work"
 mkdir -p "$work"
 ssh-keygen -q -t ed25519 -N "" -f "$work/id"
 env -i HOME="$work" PATH="$PATH" ARCANEOS_HOME="$work/keys" SSH_KEYS_FILE="$work/id.pub" \
-  ARCANEOS_USER=tester ARCANEOS_HOSTNAME=arcaneos-vm T3CODE_CHANNEL="${T3CODE_CHANNEL:-stable}" \
+  ARCANEOS_USER=tester ARCANEOS_HOSTNAME=arcaneos-vm T3CODE_CHANNEL="${T3CODE_CHANNEL:-nightly}" \
   ARCANEOS_INSTALL_PING=0 ARCANEOS_TIMEZONE=America/Los_Angeles OUT_ISO="$work/arcaneos.iso" \
   ARCANEOS_LAYER="${ARCANEOS_LAYER:-}" EXTRA_CMDLINE="console=tty0 console=ttyS0" "$root/stick/build.sh"
 

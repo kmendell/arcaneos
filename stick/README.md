@@ -54,7 +54,7 @@ folder and do not find the PC.
 | `ARCANEOS_HOSTNAME_PREFIX` | For several PCs from one stick: the prefix, and then the last 4 characters of the MAC address | `arcane` |
 | `ARCANEOS_TIMEZONE` | For example `Europe/Berlin` | This computer's zone |
 | `ARCANEOS_PASSWORD_HASH` | Password for the PC's own keyboard, from `openssl passwd -6`. The `openssl` of macOS cannot make it, the one from Homebrew can | Locked |
-| `T3CODE_CHANNEL` | `stable` or `nightly`. You cannot go back from nightly until stable has caught up | `stable` |
+| `T3CODE_CHANNEL` | `nightly` or `stable`. You cannot go back from nightly until stable has caught up | `nightly` |
 | `ARCANEOS_IP_TEMPLATE` | Such as `192.168.1.50/24`. The installer shows it when it asks for a fixed IP address, and you change what is different | Empty |
 | `ARCANEOS_DNS_TEMPLATE` | The DNS servers that it shows then, such as `1.1.1.1,9.9.9.9`. Set it if your router does not answer DNS | The gateway |
 | `ARCANEOS_INSTALL_PING` | `1` sends an [anonymous ping](../docs/security.md#what-arcaneos-sends) to the t3os team after the install | `0` |

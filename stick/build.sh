@@ -18,7 +18,7 @@
 #   ARCANEOS_PASSWORD_HASH            console password, as crypt(3) SHA-512. With
 #                                 none, the console login is locked; SSH and
 #                                 passwordless sudo still work.
-#   T3CODE_CHANNEL                stable (default), nightly, or preview
+#   T3CODE_CHANNEL                nightly (default), stable, or preview
 #   ARCANEOS_INSTALL_PING             1: the box counts itself for the t3os team after the
 #                                 install (docs/security.md). Off by default in arcaneOS.
 #   ARCANEOS_IP_TEMPLATE          such as 192.168.1.50/24: the installer shows it when it asks
@@ -221,7 +221,7 @@ prefix=${ARCANEOS_HOSTNAME_PREFIX:-arcane}
 for n in "$prefix" "${ARCANEOS_HOSTNAME:-ok}"; do
   (LC_ALL=C; [[ $n =~ ^[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$ ]]) || fail "'$n' is not a valid host name: use a-z, 0-9 and -"
 done
-channel=${T3CODE_CHANNEL:-stable}
+channel=${T3CODE_CHANNEL:-nightly}
 [[ $channel =~ ^(stable|nightly|preview)$ ]] || fail "T3CODE_CHANNEL must be stable, nightly, or preview"
 # Only ARCANEOS_INSTALL_PING=1 turns the ping on, and DO_NOT_TRACK wins over it.
 ping=1
