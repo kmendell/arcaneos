@@ -210,7 +210,8 @@ if ! have git-cliff; then
 fi
 
 # Arcane's .goreleaser.yaml works only with Pro. Pro needs a license key, which is never in the ISO:
-# it comes from GORELEASER_KEY or from ~/.config/goreleaser/key.
+# it is GORELEASER_KEY in ~/.config/environment.d/goreleaser.conf. systemd gives that to T3 Code, and this
+# script reads it for programs that do not pass the variable on.
 if ! have goreleaser; then
   log "Installing GoReleaser Pro"
   v="$(latest_tag goreleaser/goreleaser-pro)" &&
@@ -218,8 +219,8 @@ if ! have goreleaser; then
       "https://github.com/goreleaser/goreleaser-pro/releases/download/${v}/goreleaser-pro_Linux_x86_64.tar.gz" goreleaser &&
     cat >"$TMP/goreleaser" <<'EOF' && install -m 0755 "$TMP/goreleaser" "$BIN/goreleaser"
 #!/bin/sh
-key=$HOME/.config/goreleaser/key
-[ -n "$GORELEASER_KEY" ] || [ ! -r "$key" ] || export GORELEASER_KEY="$(cat "$key")"
+conf=$HOME/.config/environment.d/goreleaser.conf
+[ -n "$GORELEASER_KEY" ] || [ ! -r "$conf" ] || { set -a; . "$conf"; set +a; }
 exec "$HOME/.local/bin/goreleaser-pro" "$@"
 EOF
 fi

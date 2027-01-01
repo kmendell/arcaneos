@@ -29,7 +29,7 @@
 ## Arcane and containers
 
 - This box is for work on Arcane, in `~/code/getarcaneapp/arcane`. If it is not there, run `gh repo clone getarcaneapp/arcane ~/code/getarcaneapp/arcane`, and in it `just deps install all` and `just deps install oxvelte`. Read its `AGENTS.md`.
-- `goreleaser` is GoReleaser Pro, which Arcane's `.goreleaser.yaml` needs. Never replace it with the open source version. It reads the license key from `~/.config/goreleaser/key`. If the key is missing, ask your user to put it there, not in chat.
+- `goreleaser` is GoReleaser Pro, which Arcane's `.goreleaser.yaml` needs. Never replace it with the open source version. The license key is `GORELEASER_KEY` in `~/.config/environment.d/goreleaser.conf`. If it is missing, ask your user to put it there, not in chat.
 - Docker needs no `sudo`. Rootless Podman listens on `/run/user/$(id -u)/podman/podman.sock`. Their data is on `/home`.
 - All agents share this Docker. Stop and delete only what you started. Never run `docker system prune` or `docker volume prune`.
 - A test that changes Docker itself, such as Swarm or prune, needs a Docker of its own: `docker run -d --privileged --name <task>-docker -e DOCKER_TLS_CERTDIR= -p 127.0.0.1::2375 docker:dind --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock`, then `export DOCKER_HOST=tcp://$(docker port <task>-docker 2375)`. At the end: `env -u DOCKER_HOST docker rm -fv <task>-docker`.

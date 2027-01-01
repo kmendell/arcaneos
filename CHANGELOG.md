@@ -29,7 +29,8 @@ GoReleaser Pro is there from the start, and agents learn to stop a build complet
 - Why: without it, an agent took the open source version, which cannot read Arcane's configuration
 - Do: run `bash stick/install-linux-user.sh` from the checkout as your user. It skips the tools that are
   there. Install `/etc/arcaneos/AGENTS.md`, and run `sudo arcaneos-desktop-setup` to give Codex the new
-  text. Then ask the user to write the license key to `~/.config/goreleaser/key` with mode 600
+  text. Then ask the user to write `GORELEASER_KEY=<the key>` to
+  `~/.config/environment.d/goreleaser.conf` with mode 600
 - Only when: the user has a license for GoReleaser Pro
 - Restarts: nothing
 - Check: `goreleaser --version` prints `goreleaser-pro`
