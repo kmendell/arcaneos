@@ -19,6 +19,26 @@ the diff does not: why, when to skip it, what it closes, and how to see that it 
 "New installs only" lists changes that an installed box cannot get, such as the disk
 layout.
 
+## v0.1.0
+
+The first release of arcaneOS, a fork of t3os 0.0.9 for agents that work on Arcane. The older
+releases below are those of t3os.
+
+### On a box you already have
+
+Nothing.
+
+### New installs only
+
+- **A PC with t3os cannot update to arcaneOS,** because all names and folders are different.
+  Install it again.
+- **Docker, rootless Podman and Arcane's dev tools** are there from the start. The data of Docker
+  is on `/home`.
+- **The installer asks for a fixed IP address.** Without a key press in 60 seconds, it uses DHCP.
+  `ARCANEOS_IP_TEMPLATE` and `ARCANEOS_DNS_TEMPLATE` set what it shows.
+- **Only Ethernet.** The Wi-Fi setup is gone.
+- **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
+
 ## v0.0.9
 
 A large release with fixes for agent screens, Ubuntu updates, second accounts, VMs and the

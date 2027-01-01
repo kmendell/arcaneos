@@ -10,10 +10,6 @@ Podman and Arcane's dev tools, and with settings that let agents work alone.
 It is a fork of [t3os](https://t3os.dev) by T3 Tools, and most of it is their work. Read
 [what is different](#what-is-different-from-t3os).
 
-There is no release yet, so the download command below does not work. Use
-`git clone https://github.com/kmendell/t3os ~/arcaneos`, and let your agent follow
-`~/arcaneos/setup/PLAYBOOK.md`.
-
 ## Start
 
 **This erases the spare PC.** Open a coding agent on your own computer: T3 Code, Claude Code or
@@ -83,8 +79,8 @@ No spare PC yet? [Try it in a virtual machine](docs/setup-by-hand.md#try-it-in-a
 
 ## Status and limits
 
-**This is Alpha Release 0.0.9.** It is early, and things will break. It has the same number as the
-t3os that it comes from, and the tests below were done with t3os.
+**This is Alpha Release 0.1.0.** It is early, and things will break. It comes from t3os 0.0.9, and
+the tests on real PCs below were done with t3os.
 
 Checked on 2026-12-26.
 
