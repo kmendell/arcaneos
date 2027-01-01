@@ -148,6 +148,8 @@ if ! have go; then
     rm -rf "$HOME/.local/go" && mv "$TMP/go" "$HOME/.local/go" &&
     ln -sf "$HOME/.local/go/bin/go" "$HOME/.local/go/bin/gofmt" "$BIN/"
 fi
+# Without -trimpath, Go compiles the same code again for each worktree: 1.1 GB for Arcane's backend.
+[[ -n "$(go env GOFLAGS)" ]] || go env -w GOFLAGS=-trimpath
 
 # tig has no static release builds. On dpkg systems, extract the distro
 # package into ~/.local without root; elsewhere, warn and continue.

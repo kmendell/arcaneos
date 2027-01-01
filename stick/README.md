@@ -277,7 +277,7 @@ The main files in `root/`:
 |---|---|
 | `usr/local/sbin/arcaneos-firstboot` | All steps of the first start. Each step leaves a stamp in `/var/lib/arcaneos`, so a retry skips finished steps. The dev tools install next to the agent screen and the agents. A blocked website does not stop the other steps |
 | `usr/local/lib/arcaneos/storage.sh` | Swap, T3 Code data, `/home` and the data of Docker |
-| `usr/local/lib/arcaneos/trim-go-cache` | Keeps the Go build cache small, each hour from `arcaneos-go-cache.timer` |
+| `usr/local/lib/arcaneos/trim-go-cache` | Keeps the Go build cache small, and deletes work folders of killed builds. `arcaneos-go-cache.timer` runs it every 15 minutes |
 | `usr/local/lib/systemd/system-generators/arcaneos-cores` | Keeps core 0 for the system. Logins, agents and Docker containers share the others |
 | `usr/local/lib/arcaneos/git-author` | Keeps Claude and Codex out of commits. `etc/arcaneos/gitconfig` runs it as a Git hook in every repo |
 | `etc/docker/daemon.json` | Docker's networks, logs and the limit of its build cache |

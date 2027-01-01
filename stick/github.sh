@@ -17,6 +17,9 @@ gh auth token --hostname github.com >/dev/null 2>&1 || {
   exit 1
 }
 name=$(r hostname)
+# P-384, which is stronger than Ed25519. The OpenSSH of Ubuntu 26.04 has no post-quantum keys yet, but
+# its connections are post-quantum already. A box that has an Ed25519 key keeps it.
+key=$(r 'ls ~/.ssh/id_ed25519.pub 2>/dev/null || echo ~/.ssh/id_ecdsa.pub')
 
 # gh: its own login. A copy of this machine's token would have more rights than the box
 # needs, and it stops working when gh here renews it. In a file, so fresh SSH and agent
@@ -33,9 +36,9 @@ gh api meta --jq '.ssh_keys[] | "github.com " + .' |
   r 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/known_hosts &&
      while read -r line; do grep -qxF "$line" ~/.ssh/known_hosts || echo "$line" >>~/.ssh/known_hosts; done'
 if ! r 'ssh -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com </dev/null 2>&1 | grep -q "successfully authenticated"'; then
-  r 'test -e ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N "" -C "$(whoami)@$(hostname) GitHub" -f ~/.ssh/id_ed25519'
+  r "test -e ${key%.pub} || ssh-keygen -q -t ecdsa -b 384 -N '' -C \"\$(whoami)@\$(hostname) GitHub\" -f ${key%.pub}"
   pub=$(mktemp)
-  r 'cat ~/.ssh/id_ed25519.pub' >"$pub"
+  r "cat $key" >"$pub"
   gh ssh-key add "$pub" --title "$name GitHub $(date +%F)"
   rm -f "$pub"
 fi
@@ -46,12 +49,12 @@ git_email=${GIT_EMAIL:-$(git config --global user.email || true)}
 r "git config --global user.name $(printf %q "$git_name") && git config --global user.email $(printf %q "$git_email") &&
    git config --global url.git@github.com:.pushInsteadOf https://github.com/ && git config --global init.defaultBranch main"
 if [[ ${SIGN:-} == 1 ]]; then
-  r 'git config --global gpg.format ssh && git config --global user.signingkey ~/.ssh/id_ed25519.pub &&
+  r "git config --global gpg.format ssh && git config --global user.signingkey $key &&
      git config --global commit.gpgsign true && git config --global tag.gpgsign true &&
-     echo "$(git config --global user.email) $(cat ~/.ssh/id_ed25519.pub)" >~/.ssh/allowed_signers &&
-     git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers'
+     echo \"\$(git config --global user.email) \$(cat $key)\" >~/.ssh/allowed_signers &&
+     git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers"
   pub=$(mktemp)
-  r 'cat ~/.ssh/id_ed25519.pub' >"$pub"
+  r "cat $key" >"$pub"
   # Needs the admin:ssh_signing_key scope: gh auth refresh -s admin:ssh_signing_key
   signing_keys=$(gh api user/ssh_signing_keys --jq '.[].key')
   grep -qF "$(awk '{ print $2 }' "$pub")" <<<"$signing_keys" ||

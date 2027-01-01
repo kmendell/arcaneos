@@ -208,7 +208,7 @@ default. If they want several PCs from one drive, a console password, or a rente
 
 Pick an SSH key that works without a passphrase: try `ssh-add --apple-load-keychain` on
 macOS, then `ssh-add -L`, then `ssh-keygen -y -P '' -f <private key>`. If none works,
-run `ssh-keygen -t ed25519 -N '' -f ~/.ssh/arcaneos`, or another name such as `~/.ssh/arcaneos-2`
+run `ssh-keygen -t ecdsa -b 384 -N '' -f ~/.ssh/arcaneos`, or another name such as `~/.ssh/arcaneos-2`
 if `~/.ssh/arcaneos` already exists (never overwrite it; reuse `~/.ssh/arcaneos` only if it works
 without a passphrase). Whenever the chosen key is `~/.ssh/arcaneos` (or another key not in
 `ssh-add -L` with a non-default name), pass `-i <key>` to `wait.sh` in section 10 and add
@@ -412,7 +412,7 @@ box's services. Run the rest in parallel.
 - **GitHub, without `gh` on this machine:** run
   `ssh <name> gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --scopes admin:public_key --web`
   in the background. Show the user the code and the URL it prints. Then make a key
-  on the box with `ssh-keygen -t ed25519`, add it with `gh ssh-key add`, and set
+  on the box with `ssh-keygen -t ecdsa -b 384`, add it with `gh ssh-key add`, and set
   `git config --global user.name` and `user.email` there.
 - **Claude Code,** if in the plan (otherwise leave it unsigned in). This merges a JSON object from stdin into `env` in
   the box's `~/.claude/settings.json`. Values never appear in a command:

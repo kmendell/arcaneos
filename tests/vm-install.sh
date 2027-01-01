@@ -36,7 +36,7 @@ fail() { echo "vm-install: FAIL: $*" >&2; exit 1; }
 
 rm -rf "$work"
 mkdir -p "$work"
-ssh-keygen -q -t ed25519 -N "" -f "$work/id"
+ssh-keygen -q -t ecdsa -b 384 -N "" -f "$work/id"
 mkdir -p "$work/skills/example"
 echo "# Example" >"$work/skills/example/SKILL.md"
 env -i HOME="$work" PATH="$PATH" ARCANEOS_HOME="$work/keys" SSH_KEYS_FILE="$work/id.pub" \

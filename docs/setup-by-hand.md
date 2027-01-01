@@ -26,8 +26,8 @@ cd ~/arcaneos
 If you have an old `~/arcaneos` folder, rename it first. Old files must not get into the
 installer.
 
-If `~/.ssh/id_ed25519.pub` does not exist, make a key with
-`ssh-keygen -t ed25519`. The PC accepts only this key. If you give it a passphrase, run
+If `~/.ssh/id_ecdsa.pub` does not exist, make a P-384 key with
+`ssh-keygen -t ecdsa -b 384`. The PC accepts only this key. If you give it a passphrase, run
 `ssh-add` before step 5, because the scripts cannot ask for it.
 
 ## 2. Write the settings
@@ -37,7 +37,7 @@ Make the file `~/.config/arcaneos/build.env`:
 ```sh
 mkdir -p ~/.config/arcaneos/secrets && chmod -R go= ~/.config/arcaneos
 cat > ~/.config/arcaneos/build.env <<'EOF'
-SSH_KEYS_FILE=~/.ssh/id_ed25519.pub
+SSH_KEYS_FILE=~/.ssh/id_ecdsa.pub
 ARCANEOS_HOSTNAME=arcaneos
 EOF
 ```

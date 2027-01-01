@@ -35,9 +35,19 @@ GoReleaser Pro is there from the start, and agents learn to stop a build complet
 - Restarts: nothing
 - Check: `goreleaser --version` prints `goreleaser-pro`
 
+**go-disk: Go fills the disk more slowly**
+- Why: Go compiled the same code again for each worktree, and never deleted work folders of killed builds.
+  One PC with five worktrees wrote 55 GB in two hours
+- Do: run `go env -w GOFLAGS=-trimpath` as your user, unless `go env GOFLAGS` already prints something.
+  Install `/usr/local/lib/arcaneos/trim-go-cache` and `/etc/systemd/user/arcaneos-go-cache.timer`. Run
+  `systemctl --user daemon-reload && systemctl --user restart arcaneos-go-cache.timer`
+- Restarts: nothing. The next build of each worktree takes longer once
+- Check: `go env GOFLAGS` prints `-trimpath`
+
 ### New installs only
 
-Nothing.
+- **SSH keys are P-384,** the one for GitHub and signed commits, and those in the instructions. An
+  Ed25519 key that is there stays.
 
 ## v0.1.2
 

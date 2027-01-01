@@ -589,7 +589,8 @@ ssh() {
                 'case "$cmd" in\n'
                 '  hostname) echo box ;;\n'
                 '  *known_hosts*) cat >/dev/null ;;\n'  # an early exit gives `gh api meta` a SIGPIPE
-                '  *"cat ~/.ssh/id_ed25519.pub"*) echo "ssh-ed25519 ' + key_body + ' box@test" ;;\n'
+                '  *"echo ~/.ssh/id_ecdsa.pub"*) echo /home/octocat/.ssh/id_ecdsa.pub ;;\n'
+                '  "cat /home/octocat/.ssh/id_ecdsa.pub") echo "ssh-ed25519 ' + key_body + ' box@test" ;;\n'
                 '  *"git config --global gpg.format"*) echo "gh: octocat"; echo "successfully authenticated"; echo "signing: ssh key, commits true" ;;\n'
                 '  *) exit 0 ;;\n'
                 'esac\n'
@@ -633,7 +634,8 @@ ssh() {
                 'case "$cmd" in\n'
                 '  hostname) echo box ;;\n'
                 '  *known_hosts*) cat >/dev/null ;;\n'  # an early exit gives `gh api meta` a SIGPIPE
-                '  *"cat ~/.ssh/id_ed25519.pub"*) echo "ssh-ed25519 ' + key_body + ' box@test" ;;\n'
+                '  *"echo ~/.ssh/id_ecdsa.pub"*) echo /home/octocat/.ssh/id_ecdsa.pub ;;\n'
+                '  "cat /home/octocat/.ssh/id_ecdsa.pub") echo "ssh-ed25519 ' + key_body + ' box@test" ;;\n'
                 '  *"git config --global gpg.format"*) echo "gh: octocat"; echo "successfully authenticated"; echo "signing: ssh key, commits true" ;;\n'
                 '  *) exit 0 ;;\n'
                 'esac\n'

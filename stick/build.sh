@@ -292,7 +292,7 @@ else
   fail "set GITHUB_USER or SSH_KEYS_FILE, or no one can log in"
 fi
 grep -q . "$stage/arcaneos/authorized_keys" ||
-  fail "no SSH public keys in ${SSH_KEYS_FILE:-github.com/$GITHUB_USER.keys}. To make a key: ssh-keygen -t ed25519"
+  fail "no SSH public keys in ${SSH_KEYS_FILE:-github.com/$GITHUB_USER.keys}. To make a key: ssh-keygen -t ecdsa -b 384"
 
 # The SSH host key every box from this machine uses (see ARCANEOS_HOME above).
 keys=${ARCANEOS_HOME:-$HOME/.config/arcaneos}

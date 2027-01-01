@@ -37,6 +37,21 @@ class FileTests(unittest.TestCase):
                                      env={"PATH": os.environ["PATH"], "T3CODE_CHANNEL": channel, "answer": answer}).stdout
                 self.assertEqual(out, f"T3CODE_CHANNEL={channel} T3CODE_VERSION={version} sh\n")
 
+    @unittest.skipUnless(sys.platform == "linux", "reads /proc")
+    def test_the_work_folder_of_a_killed_build_goes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, age in (("go-build1", 2), ("go-build2", 2), ("go-build3", 0), ("go-buildx", 2), ("other", 2)):
+                Path(tmp, name, "b001").mkdir(parents=True)
+                os.utime(Path(tmp, name), (time.time() - age * 3600,) * 2)
+            used = subprocess.Popen(["sleep", "30"], cwd=Path(tmp, "go-build2/b001"))
+            try:
+                subprocess.run([ROOT / "usr/local/lib/arcaneos/trim-go-cache"], check=True,
+                               env={"PATH": os.environ["PATH"], "HOME": tmp, "TMPDIR": tmp})
+            finally:
+                used.kill()
+                used.wait()
+            self.assertEqual({p.name for p in Path(tmp).iterdir()}, {"go-build2", "go-build3", "go-buildx", "other"})
+
     def test_one_core_stays_free(self):
         script = (ROOT / "usr/local/lib/systemd/system-generators/arcaneos-cores").read_text()
         for online, possible, cores in ((8, "0-11", "1-11"), (4, "0-3", "1-3"), (2, "0-127", None)):
@@ -66,7 +81,7 @@ class FileTests(unittest.TestCase):
                     os.utime(cache / name, (time.time() - age * 3600,) * 2)
                 (cache / "trim.txt").write_text("0")  # Go's own file
                 subprocess.run([ROOT / "usr/local/lib/arcaneos/trim-go-cache", str(limit)], check=True,
-                               env={"PATH": os.environ["PATH"], "HOME": tmp})
+                               env={"PATH": os.environ["PATH"], "HOME": tmp, "TMPDIR": tmp})
                 self.assertEqual({str(f.relative_to(cache)) for f in cache.rglob("*") if f.is_file()}, {*left, "trim.txt"})
 
     @unittest.skipUnless(yaml, "needs PyYAML")

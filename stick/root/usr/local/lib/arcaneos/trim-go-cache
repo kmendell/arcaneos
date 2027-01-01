@@ -5,13 +5,20 @@
 #   trim-go-cache [BYTES]
 #
 # The files that were not used for the longest time go first. Go renews the time of a used file at
-# most once an hour, so files of the last 2 hours always stay: a running build can need them.
+# most once an hour, so files of the last 90 minutes always stay: a running build can need them.
+#
+# A build that was killed also leaves its work folder in /tmp, often with 1 GB. After an hour, and
+# when no program uses it, it goes too.
 set -euo pipefail
+live=$({ ls -l /proc/[0-9]*/{exe,cwd}; cat /proc/[0-9]*/cmdline | tr '\0' ' '; } 2>/dev/null) || true
+while IFS= read -r work; do
+  grep -qF "$work" <<<"$live" || rm -rf "$work"
+done < <(find "${TMPDIR:-/tmp}" -maxdepth 1 -type d -name 'go-build[0-9]*' -user "$(id -u)" -mmin +60)
 cache=$HOME/.cache/go-build
 [[ -d $cache ]] || exit 0
 max=${1:-$(df -B1 --output=size "$cache" | awk 'END { max = $1 / 4; printf "%.0f", max < 5e10 ? max : 5e10 }')}
 find "$cache" -ignore_readdir_race -mindepth 2 -type f -printf '%T@ %s %p\n' | sort -rn |
-  awk -v max="$max" -v recent="$(($(date +%s) - 7200))" '
+  awk -v max="$max" -v recent="$(($(date +%s) - 5400))" '
     { total += $2 }
     total > max && $1 < recent { sub(/^[^ ]+ [^ ]+ /, ""); print }' |
   xargs -rd '\n' rm -f
