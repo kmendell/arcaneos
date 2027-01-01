@@ -80,7 +80,7 @@ No spare PC yet? [Try it in a virtual machine](docs/setup-by-hand.md#try-it-in-a
 
 ## Status and limits
 
-**This is Alpha Release 0.1.2.** It is early, and things will break. It comes from t3os 0.0.9, and
+**This is Alpha Release 0.1.3.** It is early, and things will break. It comes from t3os 0.0.9, and
 the tests on real PCs below were done with t3os.
 
 Checked on 2026-12-26.

@@ -21,7 +21,8 @@ layout.
 
 ## v0.1.3
 
-GoReleaser Pro is there from the start, and agents learn to stop a build completely.
+Go fills the disk much more slowly, all SSH keys are P-384, and GoReleaser Pro is there from the start.
+Agents also learn to stop a build completely.
 
 ### On a box you already have
 
