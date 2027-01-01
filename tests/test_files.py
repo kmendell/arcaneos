@@ -24,6 +24,18 @@ except ImportError:
 
 
 class FileTests(unittest.TestCase):
+    def test_one_core_stays_free(self):
+        script = (ROOT / "usr/local/lib/systemd/system-generators/arcaneos-cores").read_text()
+        for online, possible, cores in ((8, "0-11", "1-11"), (4, "0-3", "1-3"), (2, "0-127", None)):
+            with self.subTest(online=online), tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, "possible").write_text(possible + "\n")
+                mock = f"getconf() {{ echo {online}; }}\n"
+                subprocess.run(["sh", "-c", mock + script.replace("/sys/devices/system/cpu/", tmp + "/"), "sh", tmp + "/out"], check=True)
+                made = {str(p.relative_to(tmp + "/out")): p.read_text() for p in Path(tmp, "out").rglob("*.conf")}
+                name = "50-arcaneos-cores.conf"
+                self.assertEqual(made, {} if cores is None else {
+                    f"{slice}.slice.d/{name}": f"[Slice]\nAllowedCPUs={cores}\n" for slice in ("user", "docker")})
+
     def test_json_and_xml_parse(self):
         json.loads((ROOT / "etc/claude-code/managed-settings.json").read_text())
         json.loads((ROOT / "etc/docker/daemon.json").read_text())

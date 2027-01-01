@@ -1,5 +1,6 @@
 {
   "log-driver": "local",
+  "cgroup-parent": "docker.slice",
   "default-address-pools": [{ "base": "10.200.0.0/16", "size": 24 }],
   "builder": {
     "gc": {

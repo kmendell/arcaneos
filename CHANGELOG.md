@@ -21,17 +21,33 @@ layout.
 
 ## v0.1.2
 
-Agents no longer take all cores of the PC.
+The PC still answers while agents build, a VM tells its host more, and an ISO can bring your skills.
 
 ### On a box you already have
 
-**agent-cores: each agent of T3 Code gets 4 cores**
-- Why: Go starts one compiler for each core, so two agents that build made a PC with 8 cores slow
-- Do: install `/etc/systemd/user/t3code-.scope.d/50-cpu.conf` and `/etc/arcaneos/AGENTS.md`. Run
-  `systemctl --user daemon-reload`, and `sudo arcaneos-desktop-setup` to give Codex the new text. For
-  another number of cores, change `CPUQuota`: 100% is one core
-- Restarts: nothing. Running agents get the limit too
-- Check: `systemctl --user show 't3code-*.scope' -p CPUQuotaPerSecUSec` prints `4s` for each agent
+**free-core: agents and Docker leave one core free**
+- Why: Go starts one compiler for each core, so two agents that build took the whole PC. Now they
+  share all cores but one. In a test with 8 cores, this cost 2% of the time of one build, and 4% of
+  three at once
+- Do: install `/usr/local/lib/systemd/system-generators/arcaneos-cores` with mode 755,
+  `/etc/systemd/system/docker.service.d/90-arcaneos.conf`, `/etc/docker/daemon.json` and
+  `/etc/arcaneos/AGENTS.md`. Run `sudo systemctl daemon-reload`, `sudo systemctl restart docker`, and
+  `sudo arcaneos-desktop-setup` to give Codex the new text
+- Only when: the PC has 4 cores or more
+- Restarts: Docker, which stops all containers. Running agents get the rule without a restart
+- Check: `grep Cpus_allowed_list /proc/self/status` prints a list that starts with `1`, also in a container
+
+**guest-agent: the host of a VM sees its IP address**
+- Why: Proxmox and others use it to show the address, and to make the disk ready for a backup
+- Do: run `sudo apt-get install -y qemu-guest-agent`. In Proxmox, also turn on **QEMU Guest Agent**
+  in the options of the VM, shut the VM down and start it again. A restart is not enough
+- Only when: `systemd-detect-virt` prints `kvm` or `qemu`
+- Restarts: the VM
+- Check: `systemctl is-active qemu-guest-agent` prints `active`
+
+### New installs only
+
+- **Your skills** come with the ISO when `ARCANEOS_SKILLS` in `build.env` names their folder.
 
 ## v0.1.1
 

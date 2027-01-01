@@ -123,6 +123,8 @@ packages() {
   "${apt[@]}" full-upgrade
   "${apt[@]}" install "${base_packages[@]}"
   "${apt[@]}" install "$kernel_package"
+  # Proxmox and others ask it for the IP address, and it makes the disk ready for a backup.
+  case $(systemd-detect-virt --vm) in kvm | qemu) "${apt[@]}" install qemu-guest-agent ;; esac
   ln -sf /usr/bin/fdfind /usr/local/bin/fd
   # Not a file of ours at /etc/gitconfig, because git-lfs writes there too.
   git config --system include.path /etc/arcaneos/gitconfig

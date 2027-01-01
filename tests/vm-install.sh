@@ -37,10 +37,12 @@ fail() { echo "vm-install: FAIL: $*" >&2; exit 1; }
 rm -rf "$work"
 mkdir -p "$work"
 ssh-keygen -q -t ed25519 -N "" -f "$work/id"
+mkdir -p "$work/skills/example"
+echo "# Example" >"$work/skills/example/SKILL.md"
 env -i HOME="$work" PATH="$PATH" ARCANEOS_HOME="$work/keys" SSH_KEYS_FILE="$work/id.pub" \
   ARCANEOS_USER=tester ARCANEOS_HOSTNAME=arcaneos-vm T3CODE_CHANNEL="${T3CODE_CHANNEL:-nightly}" \
   ARCANEOS_INSTALL_PING=0 ARCANEOS_TIMEZONE=America/Los_Angeles OUT_ISO="$work/arcaneos.iso" \
-  ARCANEOS_LAYER="${ARCANEOS_LAYER:-}" EXTRA_CMDLINE="console=tty0 console=ttyS0" "$root/stick/build.sh"
+  ARCANEOS_SKILLS="$work/skills" ARCANEOS_LAYER="${ARCANEOS_LAYER:-}" EXTRA_CMDLINE="console=tty0 console=ttyS0" "$root/stick/build.sh"
 
 echo "arcaneos-vm $(cut -d' ' -f1,2 "$work/keys/ssh_host_ed25519_key.pub")" >"$work/known_hosts"
 cat >"$work/ssh_config" <<EOF
@@ -205,9 +207,16 @@ box 'set -e; d=$(mktemp -d); cd "$d"; git init -q; git config core.hooksPath own
   test "$(git log -1 --format=%B)" = "feat: x"' || fail "Git does not keep an AI out of a commit"
 
 echo "== agent cores"
-# T3 Code starts each agent in a scope with such a name.
-box 'u=t3code-claude-test.scope; test "$(systemd-run --user --scope -q --unit $u systemctl --user show $u -p CPUQuotaPerSecUSec --value)" = 4s' ||
+# Agents and containers leave one core to the system, see arcaneos-cores.
+box 'set -e; test "$(nproc)" = 5; test "$(docker run --rm public.ecr.aws/docker/library/busybox:1.37 nproc)" = 5
+  printf "FROM public.ecr.aws/docker/library/busybox:1.37\nRUN test \$(nproc) = 5\n" | docker build -q -' ||
   fail "an agent can take every core"
+
+echo "== skills"
+box 'cd ~/.claude/skills/example; echo "# Example" >>SKILL.md; test -O ~/.agents/skills/example/SKILL.md' || fail "the skills are not in the home folder"
+
+echo "== guest agent"
+box 'dpkg -s qemu-guest-agent | grep -q "^Status: install ok installed"' || fail "the VM has no guest agent"
 
 echo "== containers"
 # The data must be on /home, because the root volume is small. An agent needs no sudo.

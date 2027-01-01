@@ -57,6 +57,7 @@ The stick, the ISO file and the folder `stick/.cache` hold:
 
 - a separate private SSH host key created by arcaneOS so your computer recognizes the PC (not
   your own SSH key; your private keys stay on your computer)
+- your agent skills, if you set `ARCANEOS_SKILLS`
 - a hash of the password for the PC's own keyboard, if you set `ARCANEOS_PASSWORD_HASH`. It is
   not the password, but whoever has it can try to guess the password.
 

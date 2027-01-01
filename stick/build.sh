@@ -19,6 +19,8 @@
 #                                 none, the console login is locked; SSH and
 #                                 passwordless sudo still work.
 #   T3CODE_CHANNEL                nightly (default), stable, or preview
+#   ARCANEOS_SKILLS               a folder of agent skills, such as ~/.agents/skills. The box gets
+#                                 a copy for Claude Code and Codex.
 #   ARCANEOS_INSTALL_PING             1: the box counts itself for the t3os team after the
 #                                 install (docs/security.md). Off by default in arcaneOS.
 #   ARCANEOS_IP_TEMPLATE          such as 192.168.1.50/24: the installer shows it when it asks
@@ -160,7 +162,7 @@ allowed = {
     "GITHUB_USER", "SSH_KEYS_FILE", "ARCANEOS_USER", "ARCANEOS_NAME", "ARCANEOS_HOSTNAME",
     "ARCANEOS_HOSTNAME_PREFIX", "ARCANEOS_TIMEZONE", "ARCANEOS_PASSWORD_HASH", "T3CODE_CHANNEL",
     "ARCANEOS_HOME", "EXTRA_CMDLINE", "ARCANEOS_INSTALL_PING", "DO_NOT_TRACK", "ARCANEOS_LAYER",
-    "ARCANEOS_IP_TEMPLATE", "ARCANEOS_DNS_TEMPLATE",
+    "ARCANEOS_IP_TEMPLATE", "ARCANEOS_DNS_TEMPLATE", "ARCANEOS_SKILLS",
 }
 # Two ways to give the same setting: one in the environment also wins over the other in the file.
 pairs = [("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX")]
@@ -178,7 +180,7 @@ with open(sys.argv[1]) as f:
             sys.exit(f"build: expected a supported KEY=value on config line {line_no}")
         if key in os.environ or os.environ.get(other.get(key, "")):
             continue
-        if value and (key.endswith("_FILE") or key == "ARCANEOS_HOME" or key == "ARCANEOS_LAYER" and value != "none"):
+        if value and (key.endswith("_FILE") or key in ("ARCANEOS_HOME", "ARCANEOS_SKILLS") or key == "ARCANEOS_LAYER" and value != "none"):
             if value.startswith(("~/", "$HOME/", "${HOME}/")):
                 value = os.environ["HOME"] + "/" + value.split("/", 1)[1]
             if not os.path.isabs(value):
@@ -299,6 +301,13 @@ if [[ ! -s $keys/ssh_host_ed25519_key ]]; then
   ssh-keygen -q -t ed25519 -N "" -C "arcaneOS box" -f "$keys/ssh_host_ed25519_key"
 fi
 cp "$keys/ssh_host_ed25519_key" "$keys/ssh_host_ed25519_key.pub" "$stage/arcaneos/"
+
+# -L: a skill can be a link to a folder that the box does not have.
+if [[ -n ${ARCANEOS_SKILLS:-} ]]; then
+  compgen -G "$ARCANEOS_SKILLS/*/SKILL.md" >/dev/null || fail "ARCANEOS_SKILLS: no */SKILL.md in $ARCANEOS_SKILLS"
+  cp -RL "$ARCANEOS_SKILLS" "$stage/arcaneos/skills"
+  chmod -R u+rwX "$stage/arcaneos/skills"
+fi
 
 # Settings the installed box reads from /etc/arcaneos/settings.
 {

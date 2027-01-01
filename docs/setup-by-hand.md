@@ -54,6 +54,7 @@ on this computer. Add lines for more:
 | `ARCANEOS_TIMEZONE=Europe/Berlin` | Another time zone |
 | `ARCANEOS_IP_TEMPLATE=192.168.1.50/24` | The installer shows this address when it asks for a fixed one |
 | `ARCANEOS_DNS_TEMPLATE=1.1.1.1,9.9.9.9` | The same for the DNS servers, if your router is not one |
+| `ARCANEOS_SKILLS=~/.agents/skills` | Puts a copy of your agent skills on the PC |
 
 All settings are at the top of [`stick/build.sh`](../stick/build.sh).
 
@@ -207,6 +208,7 @@ Make a virtual machine on a computer with an Intel or AMD processor:
 - 8 GB of memory, 4 CPU cores and an empty disk of 64 GB or more
 - the ISO as its CD drive
 - BIOS or UEFI firmware. Both work.
+- in Proxmox, **QEMU Guest Agent** turned on in the options. Then Proxmox shows the address
 - a bridged network, if you can. Then it gets its own address on your network, and
   `stick/find.sh` finds it.
 

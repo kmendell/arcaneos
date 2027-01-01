@@ -1,0 +1,10 @@
+#!/bin/sh
+# Core 0 is for the system only. Logins, T3 Code, its agents and Docker share the other cores, so
+# the PC still answers while agents build, and one build alone can use them all. `nproc` and Go
+# see only these cores. systemd runs this at each start and daemon-reload.
+[ "$(getconf _NPROCESSORS_ONLN)" -ge 4 ] || exit 0
+last=$(cat /sys/devices/system/cpu/possible)
+for slice in user docker; do
+  mkdir -p "$1/$slice.slice.d"
+  printf '[Slice]\nAllowedCPUs=1-%s\n' "${last##*[-,]}" >"$1/$slice.slice.d/50-arcaneos-cores.conf"
+done

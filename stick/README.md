@@ -57,6 +57,7 @@ folder and do not find the PC.
 | `T3CODE_CHANNEL` | `nightly` or `stable`. You cannot go back from nightly until stable has caught up | `nightly` |
 | `ARCANEOS_IP_TEMPLATE` | Such as `192.168.1.50/24`. The installer shows it when it asks for a fixed IP address, and you change what is different | Empty |
 | `ARCANEOS_DNS_TEMPLATE` | The DNS servers that it shows then, such as `1.1.1.1,9.9.9.9`. Set it if your router does not answer DNS | The gateway |
+| `ARCANEOS_SKILLS` | A folder of agent skills, such as `~/.agents/skills`. The PC gets a copy for Claude Code and Codex | None |
 | `ARCANEOS_INSTALL_PING` | `1` sends an [anonymous ping](../docs/security.md#what-arcaneos-sends) to the t3os team after the install | `0` |
 | `ARCANEOS_HOME` | Folder for the SSH host key, `known_hosts`, `secrets/` and `vnc-password`. Export it, do not set it only in the file | `~/.config/arcaneos` |
 | `ARCANEOS_LAYER` | A [package layer](#package-layer) that you built, or `none` | The one of the release |
@@ -277,6 +278,7 @@ The main files in `root/`:
 | `usr/local/sbin/arcaneos-firstboot` | All steps of the first start. Each step leaves a stamp in `/var/lib/arcaneos`, so a retry skips finished steps. The dev tools install next to the agent screen and the agents. A blocked website does not stop the other steps |
 | `usr/local/lib/arcaneos/storage.sh` | Swap, T3 Code data, `/home` and the data of Docker |
 | `usr/local/lib/arcaneos/trim-go-cache` | Keeps the Go build cache small, each hour from `arcaneos-go-cache.timer` |
+| `usr/local/lib/systemd/system-generators/arcaneos-cores` | Keeps core 0 for the system. Logins, agents and Docker containers share the others |
 | `usr/local/lib/arcaneos/git-author` | Keeps Claude and Codex out of commits. `etc/arcaneos/gitconfig` runs it as a Git hook in every repo |
 | `etc/docker/daemon.json` | Docker's networks, logs and the limit of its build cache |
 | `usr/local/lib/arcaneos/clock.py` | Corrects a wrong clock |

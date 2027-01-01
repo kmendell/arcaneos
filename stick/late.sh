@@ -18,7 +18,8 @@ chmod 440 "$t/etc/sudoers.d/90-arcaneos"
 chmod 755 "$t/usr/local/sbin/arcaneos-firstboot" "$t/usr/local/sbin/net-watchdog" \
   "$t/usr/local/sbin/arcaneos-kernel-check" "$t/usr/local/sbin/arcaneos-desktop-setup" "$t/usr/local/bin/arcaneos-space" \
   "$t/etc/update-motd.d/01-arcaneos" "$t/usr/local/lib/arcaneos/release" \
-  "$t/usr/local/lib/arcaneos/console" "$t/usr/local/lib/arcaneos/panel" "$t/usr/local/bin/google-chrome"
+  "$t/usr/local/lib/arcaneos/console" "$t/usr/local/lib/arcaneos/panel" "$t/usr/local/bin/google-chrome" \
+  "$t/usr/local/lib/systemd/system-generators/arcaneos-cores"
 install -D -m 644 "$src/build-id" "$t/etc/arcaneos/build-id"
 # What the box was installed from. Each update adds a line.
 install -D -m 644 "$src/history.jsonl" "$t/var/lib/arcaneos/history.jsonl"
@@ -26,6 +27,16 @@ install -D -m 644 "$src/history.jsonl" "$t/var/lib/arcaneos/history.jsonl"
 install -d -m 700 "$t/home/$user/.ssh"
 install -m 600 "$src/authorized_keys" "$t/home/$user/.ssh/authorized_keys"
 curtin in-target -- chown -R "$user:$user" "/home/$user/.ssh"
+# The skills of ARCANEOS_SKILLS. Codex reads this folder, and Claude Code follows the links.
+if [ -d "$src/skills" ]; then
+  mkdir -p "$t/home/$user/.agents" "$t/home/$user/.claude/skills"
+  cp -R "$src/skills" "$t/home/$user/.agents/skills"
+  for skill in "$src"/skills/*/; do
+    skill=$(basename "$skill")
+    ln -s "../../.agents/skills/$skill" "$t/home/$user/.claude/skills/$skill"
+  done
+  curtin in-target -- chown -R "$user:$user" "/home/$user/.agents" "/home/$user/.claude"
+fi
 
 # The build's SSH host key, the only one sshd offers (00-arcaneos.conf), so the
 # setup machine knows the box before it boots.

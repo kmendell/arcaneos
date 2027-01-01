@@ -11,8 +11,8 @@
 - Use `~/code` for repos and `~/.cache` for large temporary files. `/tmp` is on the root disk, which is small on most boxes.
 - Check space with `df -h / ~ ~/.t3/userdata`. T3 Code data can fill its own volume. Keep large builds in the worktree. Use `cp --reflink=auto` for copies on the same file system.
 - To run Python on another box, send it on stdin: `ssh host 'python3 -' < script.py`. In a shell, a stray `import` line starts a screenshot tool that can block the screen.
-- Before a large build, check `free -h` and `cat /proc/pressure/{cpu,memory}`. Other agents share this host.
-- In T3 Code, you and all that you start get 4 cores together, although `nproc` can show more. Go and Cargo know that. Give other tools 4 workers, such as `make -j4`.
+- Before a large build, check `nproc`, `free -h` and `cat /proc/pressure/{cpu,memory}`. Other agents share this host.
+- All agents and Docker containers share the cores that `nproc` shows. One more core stays free for the system.
 - A job can run out of memory while the host still has free RAM. In a systemd user scope, run `systemctl --user show "$(basename "$(cut -d: -f3 /proc/self/cgroup)")" -p MemoryCurrent -p EffectiveMemoryHigh -p EffectiveMemoryMax`. The values are in bytes. Parent limits can be shared with other jobs.
 - If memory is tight, run one build at a time with fewer workers, such as `make -j2` or `cargo build -j2`. After a memory kill, reduce concurrency before you retry.
 - After a browser timeout, inspect the page before you repeat a click. The first action may have succeeded.
