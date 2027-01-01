@@ -19,6 +19,24 @@ the diff does not: why, when to skip it, what it closes, and how to see that it 
 "New installs only" lists changes that an installed box cannot get, such as the disk
 layout.
 
+## v0.1.1
+
+T3 Code comes from the nightly channel now.
+
+### On a box you already have
+
+**t3code-nightly: T3 Code follows the nightly channel**
+- Why: new installs get nightly, and an app and a box on the same channel fit together best
+- Do: run `t3 update --channel nightly --yes`, and then
+  `sudo sed -i 's/^T3CODE_CHANNEL=.*/T3CODE_CHANNEL=nightly/' /etc/arcaneos/settings`
+- Only when: the user wants nightly. Going back works only after stable has caught up
+- Restarts: T3 Code, which stops running agent turns
+- Check: `t3 --version` has `nightly` in it
+
+### New installs only
+
+- **T3 Code is nightly.** For the other channel, set `T3CODE_CHANNEL=stable` in `build.env`.
+
 ## v0.1.0
 
 The first release of arcaneOS, a fork of t3os 0.0.9 for agents that work on Arcane. The older
