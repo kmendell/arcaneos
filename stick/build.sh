@@ -302,16 +302,13 @@ if [[ ! -s $keys/ssh_host_ed25519_key ]]; then
 fi
 cp "$keys/ssh_host_ed25519_key" "$keys/ssh_host_ed25519_key.pub" "$stage/arcaneos/"
 
-# A skill can be a link to its folder. But a link inside a skill from the internet could bring a
-# private file of this computer, so those stop the build.
+# A link could bring a private file or folder of this computer, so a link stops the build.
 if [[ -n ${ARCANEOS_SKILLS:-} ]]; then
   compgen -G "$ARCANEOS_SKILLS/*/SKILL.md" >/dev/null || fail "ARCANEOS_SKILLS: no */SKILL.md in $ARCANEOS_SKILLS"
-  for skill in "$ARCANEOS_SKILLS"/*/; do
-    mkdir -p "$stage/arcaneos/skills/$(basename "$skill")"
-    cp -RP "$skill." "$stage/arcaneos/skills/$(basename "$skill")/"
-  done
+  mkdir "$stage/arcaneos/skills"
+  cp -RP "$ARCANEOS_SKILLS/." "$stage/arcaneos/skills/"
   link=$(find "$stage/arcaneos/skills" -type l | head -n 1)
-  [[ -z $link ]] || fail "ARCANEOS_SKILLS: ${link#"$stage/arcaneos/skills/"} is a link. Replace it with the file, or remove it"
+  [[ -z $link ]] || fail "ARCANEOS_SKILLS: ${link#"$stage/arcaneos/skills/"} is a link. Name a folder that has the files themselves, such as ~/.agents/skills"
   chmod -R u+rwX "$stage/arcaneos/skills"
 fi
 

@@ -248,22 +248,22 @@ class ConfigTests(unittest.TestCase):
     def test_a_skill_cannot_bring_a_private_file(self):
         script = (STICK / "build.sh").read_text()
         copy = script[script.index("if [[ -n ${ARCANEOS_SKILLS:-} ]]; then\n  compgen"):script.index("\n# Settings the installed box reads")]
-        for link, works in ((None, True), ("notes.md", False), ("SKILL.md", False)):
+        for link in (None, "one/notes.md", "one/SKILL.md", "keys"):
             with self.subTest(link=link), tempfile.TemporaryDirectory() as tmp:
-                real = Path(tmp, "elsewhere/one")
-                real.mkdir(parents=True)
-                Path(tmp, "private").write_text("secret")
-                (real / "SKILL.md").write_text("# One")
+                for folder in ("skills/one", "skills/two", "stage/arcaneos", "private"):
+                    Path(tmp, folder).mkdir(parents=True)
+                Path(tmp, "private/key").write_text("secret")
+                for name in ("one", "two"):
+                    Path(tmp, "skills", name, "SKILL.md").write_text("# Skill")
                 if link:
-                    (real / link).unlink(missing_ok=True)
-                    (real / link).symlink_to(Path(tmp, "private"))
-                Path(tmp, "skills").mkdir()
-                Path(tmp, "skills/one").symlink_to(real)  # as `npx skills` makes them
+                    Path(tmp, "skills", link).unlink(missing_ok=True)
+                    Path(tmp, "skills", link).symlink_to(Path(tmp, "private" if link == "keys" else "private/key"))
                 result = subprocess.run(["bash", "-euo", "pipefail", "-c", 'fail() { echo "$*"; exit 1; }\n' + copy], text=True,
                                         capture_output=True, env={"PATH": os.environ["PATH"], "ARCANEOS_SKILLS": f"{tmp}/skills", "stage": f"{tmp}/stage"})
-                self.assertEqual(result.returncode == 0, works, result.stdout + result.stderr)
-                found = [p.read_text() for p in Path(tmp, "stage").rglob("*") if p.is_file() and not p.is_symlink()]
-                self.assertEqual(found, ["# One"] if works or link != "SKILL.md" else [])
+                self.assertEqual(result.returncode, 1 if link else 0, result.stdout + result.stderr)
+                self.assertIn(f"{link} is a link" if link else "", result.stdout)
+                copied = {p.read_text() for p in Path(tmp, "stage").rglob("*") if p.is_file() and not p.is_symlink()}
+                self.assertEqual(copied, {"# Skill"})
 
     def test_settings_are_literal_and_environment_wins(self):
         # Stop before fetching or preparing the ISO.
