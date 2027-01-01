@@ -36,7 +36,8 @@ fi
 gh api meta --jq '.ssh_keys[] | "github.com " + .' |
   r 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/known_hosts &&
      while read -r line; do grep -qxF "$line" ~/.ssh/known_hosts || echo "$line" >>~/.ssh/known_hosts; done'
-if ! r "ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes -i ${key%.pub} -T git@github.com </dev/null 2>&1 | grep -q 'successfully authenticated'"; then
+# The test -e, because without that file ssh tries the other keys.
+if ! r "test -e ${key%.pub} && ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes -i ${key%.pub} -T git@github.com </dev/null 2>&1 | grep -q 'successfully authenticated'"; then
   r "test -e ${key%.pub} || ssh-keygen -q -t ecdsa -b 384 -N '' -C \"\$(whoami)@\$(hostname) GitHub\" -f ${key%.pub}"
   pub=$(mktemp)
   r "cat $key" >"$pub"
