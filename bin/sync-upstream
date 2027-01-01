@@ -70,7 +70,7 @@ def git(*args, cwd=None):
 def renamed(commit):
     """A commit with the files of this commit of t3os, after the last one like it."""
     # rename() writes files, and a link could lead it out of its folder.
-    links = [line for line in git("ls-tree", "-r", commit).splitlines() if not line.startswith("100")]
+    links = [line for line in git("ls-tree", "-r", "--full-tree", commit).splitlines() if not line.startswith("100")]
     if links:
         sys.exit("sync-upstream: t3os has links now. Look at them first:\n" + "\n".join(links))
     last = git("log", "-1", "--format=%H", "--grep=^" + SUBJECT.format("[0-9a-f]*") + "$")
