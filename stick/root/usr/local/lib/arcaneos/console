@@ -48,11 +48,11 @@ mkdir -p /etc/issue.d
   printf '\e[H\e[2J'
   cat <<MARK
 
-  $purple██████  ████    ██████  ██████  ██    ██  ██████$white  ██████  ██████$off
-  $purple██  ██  ██  ██  ██      ██  ██  ████  ██  ██    $white  ██  ██  ██   $off
-  $purple██████  ████    ██      ██████  ██  ████  ████  $white  ██  ██  ██████$off
-  $purple██  ██  ██  ██  ██      ██  ██  ██    ██  ██    $white  ██  ██      ██$off
-  $purple██  ██  ██  ██  ██████  ██  ██  ██    ██  ██████$white  ██████  ██████$off
+  ${purple}██████  ████    ██████  ██████  ██    ██  ██████$white  ██████  ██████$off
+  ${purple}██  ██  ██  ██  ██      ██  ██  ████  ██  ██    $white  ██  ██  ██   $off
+  ${purple}██████  ████    ██      ██████  ██  ████  ████  $white  ██  ██  ██████$off
+  ${purple}██  ██  ██  ██  ██      ██  ██  ██    ██  ██    $white  ██  ██      ██$off
+  ${purple}██  ██  ██  ██  ██████  ██  ██  ██    ██  ██████$white  ██████  ██████$off
 
 MARK
   printf 'arcaneOS %s\nUbuntu 26.04 \\n (\\l)\n\n  IPv4: \\4\n' "$release"

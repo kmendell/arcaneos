@@ -7,6 +7,7 @@ import re
 import select
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -286,6 +287,7 @@ class StageTests(unittest.TestCase):
             self.assertEqual(mode(stick / ".cache"), 0o700)
 
 
+@unittest.skipUnless(sys.platform == "linux", "the Bash of macOS is too old for read -i")
 class AddressTests(unittest.TestCase):
     """What network.sh asks, on a terminal of its own."""
 
