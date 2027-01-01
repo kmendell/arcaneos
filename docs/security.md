@@ -19,19 +19,14 @@ Never sign in to your email, your bank or your password manager on this PC.
 | From | What they reach |
 |---|---|
 | Your home network | SSH, with your key only. The name `arcaneos.local`. T3 Code, with a pairing code. Each server that listens on all addresses. |
-| Your tailnet | The same, and the agent screens |
-| The internet | SSH, with your key only, and Tailscale's own port. Most home routers block these too. |
+| The internet | SSH, with your key only. Most home routers block this too. |
 
-- **Agent screens** use VNC. They listen on the PC itself and on your tailnet.
-  One password of 8 characters opens all of them. Limit access in your
-  [Tailscale policy](https://tailscale.com/kb/1018/acls) if you share your tailnet.
-- **T3 Code** accepts connections from your own network and your tailnet, on port 3773.
+- **Agent screens** use VNC. They listen only on the PC itself, so you need SSH to reach
+  them. One password of 8 characters opens all of them.
+- **T3 Code** accepts connections from your own network, on port 3773.
   Each device needs a pairing code. On your own network the connection is plain HTTP, so
   somebody on the same network could read it. In an office or a dorm, turn this off with
-  `ssh arcaneos t3 up --no-lan`, and use Tailscale or T3 Connect. Pairing over Tailscale HTTPS
-  (`t3 pair --tailscale`) puts the PC's full Tailscale name (such as
-  `arcaneos.your-tailnet.ts.net`) in a public certificate list; people can read the name
-  there, but cannot reach the PC.
+  `ssh arcaneos t3 up --no-lan`, and use T3 Connect.
 - Password login over SSH is off. Login at the PC's own keyboard is locked, unless
   you set a password.
 
@@ -62,7 +57,6 @@ The stick, the ISO file and the folder `stick/.cache` hold:
 
 - a separate private SSH host key created by arcaneOS so your computer recognizes the PC (not
   your own SSH key; your private keys stay on your computer)
-- your Tailscale key, if you gave one
 - a hash of the password for the PC's own keyboard, if you set `ARCANEOS_PASSWORD_HASH`. It is
   not the password, but whoever has it can try to guess the password.
 
@@ -70,11 +64,6 @@ Keep them private. Do not upload the ISO. When you no longer need the stick, wri
 over it. The same secrets are on the computer that made the stick, in
 `~/.config/arcaneos/secrets` and `~/arcaneos/stick/.cache`. If you set the hash in `build.env`, it
 is there too.
-
-**A reusable Tailscale key on a lost stick opens your tailnet.** Whoever finds it can
-add a machine, until the key expires or you revoke it. Use a key that works once. If
-you need a reusable key for several PCs, revoke it when they are done. The PC deletes
-its own copy after it has joined.
 
 All PCs that you set up from one computer have the same SSH host key. This is how
 `stick/find.sh` knows them. It also means that a person with one of the PCs, or
@@ -113,9 +102,9 @@ is never copied. The plan lists what leaves this computer before you say "go", a
 - **Background checks.** The PC sets its clock with the time servers of Ubuntu and
   Cloudflare. Each hour it updates Claude Code and Codex. Every 2 minutes it pings your
   router. If that fails, it pings `1.1.1.1`, and if that fails too, it tries
-  `pkgs.tailscale.com`. First boot also asks `pkgs.tailscale.com` if there is internet, or
-  `archive.ubuntu.com` if that does not work. It asks `pkgs.tailscale.com` for the time too,
-  or `www.cloudflare.com` if that does not work. The servers see the IP address of your
+  `www.cloudflare.com`. First boot also asks `www.cloudflare.com` if there is internet, or
+  `archive.ubuntu.com` if that does not work. It asks `www.cloudflare.com` for the time too,
+  or `www.google.com` if that does not work. The servers see the IP address of your
   network too. Package updates and installers are under
   [What arcaneOS changes in Ubuntu](#what-arcaneos-changes-in-ubuntu).
 
@@ -123,16 +112,14 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
 
 ## If you lose the PC or the stick
 
-1. Remove the PC in the [Tailscale admin console](https://login.tailscale.com/admin/machines)
-   and revoke the key that you put on the stick.
-2. Delete its SSH keys in your [GitHub settings](https://github.com/settings/keys).
+1. Delete its SSH keys in your [GitHub settings](https://github.com/settings/keys).
    The title is the name of the PC with a date, or `GitHub CLI`.
-3. Revoke "GitHub CLI" in your [GitHub applications](https://github.com/settings/applications).
+2. Revoke "GitHub CLI" in your [GitHub applications](https://github.com/settings/applications).
    This signs out `gh` on your other computers too.
-4. Revoke the Claude and Codex logins in your account settings, and any API key
+3. Revoke the Claude and Codex logins in your account settings, and any API key
    that was on the PC.
-5. Remove the PC in T3 Code under **Settings → Environments**.
-6. If you set `ARCANEOS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
+4. Remove the PC in T3 Code under **Settings → Environments**.
+5. If you set `ARCANEOS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
    you still have, run `ssh -t arcaneos 'sudo passwd $USER'`.
 
 ## What arcaneOS changes in Ubuntu
@@ -141,11 +128,11 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
   for their own sandbox.
 - It takes the Linux kernel from the next Ubuntu release. Canonical signs it, so
   Secure Boot can stay on.
-- It adds the package sources of Tailscale, Git, GitHub CLI and Google Chrome, and
+- It adds the package sources of Git, GitHub CLI and Google Chrome, and
   installs their updates each day. It also adds the source of Docker, but an update of Docker
   stops all containers, so it comes only with `sudo apt-get upgrade`.
 - Your user is in the `docker` group. That is the same as `root`, which it has through `sudo` anyway.
-- The packages of Ubuntu, GitHub CLI, Docker and Tailscale come already installed, in one file of
+- The packages of Ubuntu, Git, GitHub CLI and Docker come already installed, in one file of
   the release, `arcaneos-packages.squashfs`. The Release workflow on GitHub builds it from
   their package sources, and `arcaneos-packages.txt` in the release lists what is inside.
   `stick/build.sh` accepts the file only if it has the hash in `stick/layer.sha256`. To

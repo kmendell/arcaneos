@@ -1,6 +1,6 @@
 #!/usr/sbin/nft -f
 # The arcaneos firewall. A new connection from the internet reaches only the ports in
-# public_tcp and public_udp. Private networks and the tailnet reach every port.
+# public_tcp and public_udp. Private networks reach every port.
 # Replies always pass.
 #
 # To open a port to the internet, add it to a set below, then run:
@@ -11,14 +11,14 @@
 destroy table inet arcaneos
 table inet arcaneos {
   set public_tcp { type inet_service; flags interval; elements = { 22 } }     # SSH, keys only
-  set public_udp { type inet_service; flags interval; elements = { 41641 } }  # Tailscale
+  set public_udp { type inet_service; flags interval; }  # none. To add one: elements = { 51820 }
   # If devices on your own network have public addresses, add that network here.
   set private4 { type ipv4_addr; flags interval; elements = { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } }
   set private6 { type ipv6_addr; flags interval; elements = { fc00::/7 } }
 
   chain guard {
     ct state established,related accept
-    iifname { "lo", "tailscale0" } accept
+    iifname "lo" accept
     ip saddr @private4 accept
     ip6 saddr @private6 accept
     # Link-local addresses, only for DHCPv6 and mDNS. A rented server has strangers as neighbours.

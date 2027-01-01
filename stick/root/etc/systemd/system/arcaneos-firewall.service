@@ -1,5 +1,5 @@
 [Unit]
-Description=Firewall: the internet reaches only SSH and Tailscale
+Description=Firewall: the internet reaches only SSH
 DefaultDependencies=no
 Wants=network-pre.target
 Before=network-pre.target shutdown.target

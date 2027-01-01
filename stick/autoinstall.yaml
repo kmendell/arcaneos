@@ -4,7 +4,7 @@
 # disk.
 #
 # The install is offline (no network during install), so it takes the same
-# few minutes on every box. Network, Tailscale, and tools come at first boot.
+# few minutes on every box. Network and tools come at first boot.
 version: 1
 interactive-sections: []
 locale: en_US.UTF-8

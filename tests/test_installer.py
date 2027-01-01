@@ -570,10 +570,9 @@ wait $two
     def test_a_name_with_the_word_incomplete_does_not_make_the_ready_screen_yellow(self):
         console = (STICK / "root/usr/local/lib/arcaneos/console").read_text() \
             .replace("/etc/issue.d", "issue.d").replace("/usr/local/lib/arcaneos/release", "echo test")
-        rest = "ssh sam@incomplete-box (no Tailscale key on the stick: local network only)"
+        rest = "ssh sam@incomplete-box"
         for status, title in (
                 (f"ready: {rest}", "42m  READY "),
-                ("ready: ssh sam@box (Tailscale not joined: invalid key)", "43m  READY, BUT SOMETHING IS MISSING "),
                 (f"incomplete, desktop failed (see /var/lib/arcaneos/desktop.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING "),
                 (f"dev tools incomplete (see /var/lib/arcaneos/tools.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING ")):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:

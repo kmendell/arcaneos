@@ -16,16 +16,12 @@ install -d -m 750 "$t/etc/sudoers.d"
 echo "$user ALL=(ALL) NOPASSWD:ALL" >"$t/etc/sudoers.d/90-arcaneos"
 chmod 440 "$t/etc/sudoers.d/90-arcaneos"
 chmod 755 "$t/usr/local/sbin/arcaneos-firstboot" "$t/usr/local/sbin/net-watchdog" \
-  "$t/usr/local/sbin/arcaneos-tailscale-join" "$t/usr/local/sbin/arcaneos-kernel-check" "$t/usr/local/sbin/arcaneos-desktop-setup" "$t/usr/local/bin/arcaneos-space" \
+  "$t/usr/local/sbin/arcaneos-kernel-check" "$t/usr/local/sbin/arcaneos-desktop-setup" "$t/usr/local/bin/arcaneos-space" \
   "$t/etc/update-motd.d/01-arcaneos" "$t/usr/local/lib/arcaneos/release" \
   "$t/usr/local/lib/arcaneos/console" "$t/usr/local/lib/arcaneos/panel" "$t/usr/local/bin/google-chrome"
 install -D -m 644 "$src/build-id" "$t/etc/arcaneos/build-id"
 # What the box was installed from. Each update adds a line.
 install -D -m 644 "$src/history.jsonl" "$t/var/lib/arcaneos/history.jsonl"
-if [ -s "$src/tailscale-authkey" ]; then
-  install -D -m 600 "$src/tailscale-authkey" "$t/etc/arcaneos/tailscale-authkey"
-  install -D -m 644 "$src/tailscale-tags" "$t/etc/arcaneos/tailscale-tags"
-fi
 
 install -d -m 700 "$t/home/$user/.ssh"
 install -m 600 "$src/authorized_keys" "$t/home/$user/.ssh/authorized_keys"

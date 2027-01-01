@@ -8,11 +8,9 @@ Please do not open a public issue for it. Only the newest release gets fixes.
 - SSH takes keys only. The console login is locked unless you set a password.
 - The first entry in the boot menu does not erase a disk that has partitions or
   a file system.
-- VNC listens on the box itself and on your tailnet, not on your network.
-- A new connection from the internet reaches only SSH and Tailscale, until you open
-  another port.
-- The Tailscale key and the SSH host key stay on your
-  computer, your USB drive and your box.
+- VNC listens only on the box itself, not on your network.
+- A new connection from the internet reaches only SSH, until you open another port.
+- The SSH host key stays on your computer, your USB drive and your box.
 
 [docs/security.md](docs/security.md) has the details. A way around one of these is
 a security problem. So is an arcaneOS script that sends

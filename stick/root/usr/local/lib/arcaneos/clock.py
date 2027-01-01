@@ -15,9 +15,9 @@ import sys
 import time
 from email.utils import parsedate_to_datetime
 
-# The second one is for networks that block Tailscale. Not archive.ubuntu.com: some of
+# The second one is for networks that block the first. Not archive.ubuntu.com: some of
 # its servers are a minute off.
-HOSTS = ("pkgs.tailscale.com", "www.cloudflare.com")
+HOSTS = ("www.cloudflare.com", "www.google.com")
 MAX_ERROR = 60  # seconds
 NO_CHECK_TIME = 0x200000  # X509_V_FLAG_NO_CHECK_TIME, which ssl does not name
 

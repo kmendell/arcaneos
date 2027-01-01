@@ -384,38 +384,6 @@ def boot_time_sync(box: Box) -> Result:
     return OK, "clock synchronized"
 
 
-@check("boot", "tailscale")
-def boot_tailscale(box: Box) -> Result:
-    # The macOS app binary crashes when started through a symlink, so resolve it.
-    cli = box.which("tailscale")
-    if not cli and not box.linux:
-        app = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-        if os.path.isfile(app):
-            cli = app
-    if not cli:
-        return FAIL, "tailscale not installed"
-    rc, out, err = run([os.path.realpath(cli), "status", "--json"], env=box.env)
-    try:
-        status = json.loads(out)
-    except ValueError:
-        return FAIL, "tailscale not running: " + (last_line(err) or f"exit {rc}")
-    if status.get("BackendState") == "NeedsLogin" and not status.get("HaveNodeKey"):
-        if Path("/etc/arcaneos/tailscale-tags").exists():  # the stick had a key
-            return FAIL, "the key from the stick did not join it. Run: sudo tailscale up --operator=$USER"
-        return SKIP, "Tailscale is not set up, so the box is on the local network only"
-    if status.get("BackendState") != "Running":
-        return FAIL, f"tailscale is {status.get('BackendState')}"
-    me = status.get("Self") or {}
-    name = (me.get("DNSName") or "").rstrip(".")
-    expiry = me.get("KeyExpiry")
-    if not expiry:
-        return OK, name
-    left = datetime.strptime(expiry[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc) \
-        - datetime.now(timezone.utc)
-    return (FAIL if left.days < 14 else WARN), \
-        f"node key expires {expiry[:10]} ({left.days} days); then it drops off until someone logs in"
-
-
 # sandbox: the machine is the sandbox
 
 

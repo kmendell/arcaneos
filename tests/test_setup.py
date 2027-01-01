@@ -191,44 +191,16 @@ class NetworkTests(unittest.TestCase):
 ip() { echo 'default via 192.0.2.1'; }
 ping() { return 1; }
 curl() { test "$https" = up; }
-timeout() { shift; "$@"; }
-tailscale() { echo "{\"BackendState\": \"${state:-Running}\"}"; }
 logger() { :; }
-systemctl() { if [ "$1" = -q ]; then [ -z "$disabled" ]; else echo "$*"; fi; }
 netplan() { echo "$*"; }
 """
         with tempfile.TemporaryDirectory() as tmp:
-            def check(https, state="Running", disabled=""):
-                return subprocess.check_output(["sh", "-c", mocks + script], cwd=tmp,
-                                               env={"https": https, "state": state, "disabled": disabled}, text=True)
+            def check(https):
+                return subprocess.check_output(["sh", "-c", mocks + script], cwd=tmp, env={"https": https}, text=True)
             Path(tmp, "count").write_text("1")
             self.assertEqual(check("up"), "")
             self.assertEqual(Path(tmp, "count").read_text().strip(), "0")
-            for state in ("NeedsLogin", "NeedsMachineAuth", "Stopped"):  # `tailscale down` is Stopped
-                self.assertEqual(check("up", state), "", state)
-            self.assertEqual(check("up", "NoState"), "restart tailscaled\n")
-            self.assertEqual(check("up", "NoState", disabled="yes"), "")
-            off = "".join(check("down", disabled="yes") for _ in range(8))
-            self.assertEqual(off.count("apply"), 3)
-            self.assertNotIn("tailscaled", off)
-            Path(tmp, "count").write_text("0")
-            actions = "".join(check("down") for _ in range(10))
-            self.assertEqual(actions.count("apply"), 4)
-            self.assertNotIn("reboot", actions)
-
-    def test_a_tailscaled_that_hangs_is_restarted(self):
-        script = (STICK / "root/usr/local/sbin/net-watchdog").read_text()
-        script = script.replace("/run/net-watchdog.count", "count")
-        mocks = r"""
-ip() { echo 'default via 192.0.2.1'; }
-ping() { :; }
-timeout() { return 124; }
-tailscale() { sleep 60; }
-systemctl() { [ "$1" = -q ] || echo "$*"; }
-"""
-        with tempfile.TemporaryDirectory() as tmp:
-            out = subprocess.check_output(["sh", "-c", mocks + script], cwd=tmp, text=True, timeout=10)
-        self.assertEqual(out, "restart tailscaled\n")
+            self.assertEqual([check("down") for _ in range(8)], ["", "apply\n"] * 3 + ["", ""])
 
 
 class HardwareWatchdogTests(unittest.TestCase):
@@ -297,8 +269,7 @@ class ConfigTests(unittest.TestCase):
             self.assertFalse(Path(stick, "executed").exists())
 
             script = script.rpartition("\n")[0] + '\necho "${!1:-},${!2:-}"'
-            pairs = (("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX"),
-                     ("TS_AUTHKEY_FILE", "TS_AUTHKEY"))
+            pairs = (("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX"))
             for key, other in (*pairs, *(pair[::-1] for pair in pairs)):
                 value, winner = ("/dev/null" if name.endswith("_FILE") else "example" for name in (key, other))
                 Path(stick, "build.env").write_text(f"{key}={value}\n")
@@ -370,8 +341,7 @@ sed 1d "answer$n"
         self.assertEqual(said[-1], "ready: 192.0.2.9")
 
     def test_it_says_when_something_is_missing(self):
-        for step, code in (("ready: ssh sam@box (no Tailscale key on the stick: local network only)", 0),
-                           ("ready: ssh sam@box (Tailscale not joined: invalid key)", 2), ("", 2),
+        for step, code in (("ready: ssh sam@box", 0), ("", 2),
                            ("dev tools incomplete (see tools.log): ssh sam@box", 2), ("installing Codex", 2)):
             with self.subTest(step=step):
                 answer = f"192.0.2.5\nbuild-1\nbox\n{step}\nrestarted\n"
@@ -479,25 +449,6 @@ tar() { :; }
                 result = subprocess.run(["bash", "-c", script, "desktop", "box"],
                                         env={"screens": screens}, text=True, capture_output=True)
                 self.assertEqual("started update" in result.stdout, screens in ("fresh", "idle"), result.stderr)
-
-    def test_the_main_screen_does_not_replace_a_forward_of_the_user(self):
-        share = (STICK / "desktop.sh").read_text().split("restart arcaneos-wm arcaneos-panel arcaneos-spaced'\n", 1)[1] \
-            .split("\n# Re-added every run", 1)[0]
-        mocks = """
-r() { bash -c "$1"; }
-tailscale() { if [[ $* == "serve status --json" ]]; then echo "$forwards"; else echo "$*" >&2; fi; }
-export -f tailscale
-"""
-        for forward, command, message in ((None, "serve --bg --tcp 5999 tcp://localhost:5999\n", ""),
-                                          ("localhost:5999", "", ""),
-                                          ("localhost:8080", "", "VNC not shared: this box already forwards port 5999")):
-            other = {"TCPForward": "localhost:5999"}  # the main screen on another port
-            forwards = {"TCP": {"5914": other, "5999": {"TCPForward": forward}, "6000": other}} if forward else {}
-            with self.subTest(forward=forward):
-                result = subprocess.run(["bash", "-c", mocks + share], text=True, capture_output=True, check=True,
-                                        env={"forwards": json.dumps(forwards, indent=2), "PATH": os.environ["PATH"]})
-                self.assertEqual(result.stderr, command)
-                self.assertTrue(result.stdout.startswith(message) and bool(result.stdout) == bool(message), result.stdout)
 
     @unittest.skipIf(sys.version_info < (3, 11), "needs tomllib, which the PC has")
     def test_codex_keeps_one_desktop_table(self):

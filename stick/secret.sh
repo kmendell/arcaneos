@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Asks for one secret with hidden input and saves it for the setup, so it never
 # goes into a chat, a command line or the shell history.
-#   stick/secret.sh tailscale      ~/.config/arcaneos/secrets/tailscale (mode 600)
+#   stick/secret.sh claude         ~/.config/arcaneos/secrets/claude (mode 600)
 # Run it in a terminal. macOS opens one with zsh, so this needs its own bash.
 set -euo pipefail
-name=${1:?usage: secret.sh <tailscale|claude|...>}
+name=${1:?usage: secret.sh <claude|t3-email|...>}
 # In the C locale, because a-z has no i in Turkish.
-(LC_ALL=C; [[ $name =~ ^[a-z0-9-]+$ ]]) || { echo "secret: use a short name such as tailscale" >&2; exit 2; }
+(LC_ALL=C; [[ $name =~ ^[a-z0-9-]+$ ]]) || { echo "secret: use a short name such as claude" >&2; exit 2; }
 dir=${ARCANEOS_HOME:-$HOME/.config/arcaneos}/secrets
 umask 077
 mkdir -p "$dir"

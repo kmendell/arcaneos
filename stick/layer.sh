@@ -120,7 +120,6 @@ apt-mark hold "${grub[@]}"
 # that openssh-server does not fit the newer openssh-client here.
 "${apt[@]}" install "${base_packages[@]}" "$kernel_package" "${screen_packages[@]}" "${electron_packages[@]}" \
   "${rust_packages[@]}" "${container_packages[@]}" "${browser_packages[@]}" openssh-server wpasupplicant
-curl -fsSL https://tailscale.com/install.sh | sh
 apt-mark unhold "${grub[@]}"
 # Also removes the 7.0 kernel of the ISO when there is a newer 7.0.
 "${apt[@]}" autoremove --purge
@@ -129,10 +128,10 @@ umount -R root
 
 # Leave out what apt and the package scripts made here. Where Ubuntu's layers have such a file,
 # theirs shows again. late.sh copies the files of root/. First boot adds the package sources of
-# GitHub, Docker and Tailscale with the keys of that day. With an old key here, apt would fail before.
+# GitHub and Docker with the keys of that day. With an old key here, apt would fail before.
 rm -rf --one-file-system upper/{root,var/lib/apt/lists,var/cache/apt} upper/boot/initrd.img-* \
   upper/etc/{machine-id,ssh/ssh_host_*} upper/usr/sbin/policy-rc.d \
-  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/docker.list,sources.list.d/tailscale.list}
+  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/docker.list}
 for file in "$here"/root/etc/apt/{sources.list.d,preferences.d}/*; do
   rm -f "upper/etc/apt/${file#"$here/root/etc/apt/"}"
 done

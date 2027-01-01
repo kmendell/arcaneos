@@ -1,6 +1,6 @@
 #!/bin/bash
 # arcaneos first boot, run as root by arcaneos-firstboot.service. Sets up storage,
-# names the box, joins Tailscale, and installs the dev tools. Each step leaves a stamp in
+# names the box, and installs the dev tools. Each step leaves a stamp in
 # /var/lib/arcaneos, so a retry after a failure or a power cut skips finished steps.
 # The console login screen shows the current step, and the last error line when
 # a step fails. Log: journalctl -u arcaneos-firstboot, and /var/lib/arcaneos/<step>.log
@@ -88,9 +88,9 @@ check_clock() {
   timeout 30 python3 /usr/local/lib/arcaneos/clock.py || echo "arcaneos: time check failed, continuing"
 }
 
-# Any HTTPS answer will do, also an error page. Some networks block Tailscale.
+# Any HTTPS answer will do, also an error page.
 online() {
-  until curl -sS -o /dev/null --max-time 10 https://pkgs.tailscale.com ||
+  until curl -sS -o /dev/null --max-time 10 https://www.cloudflare.com ||
     curl -sS -o /dev/null --max-time 10 https://archive.ubuntu.com; do
     if ls /sys/class/net | grep -q '^e'; then
       status "waiting for internet"
@@ -111,19 +111,6 @@ record() {
   chattr -a "$state/history.jsonl" || true
   sed -i "1s/\"time\":\"[^\"]*\"/\"time\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"/" "$state/history.jsonl"
   chattr +a "$state/history.jsonl" || true
-}
-
-# avahi first, so the box is <name>.local on the LAN even before Tailscale.
-# The join itself runs in arcaneos-tailscale.service, which retries until it works,
-# so a failed join does not block the rest of first boot.
-tailscale_join() {
-  "${apt[@]}" update
-  "${apt[@]}" install avahi-daemon
-  curl -fsSL https://tailscale.com/install.sh | sh
-  # The user runs `tailscale serve` for `t3 pair --tailscale` and the screens.
-  tailscale set --operator="$user"
-  systemctl enable arcaneos-tailscale.service
-  systemctl start --no-block arcaneos-tailscale.service
 }
 
 # After an install with the package layer (stick/layer.sh), most of this is there already, and
@@ -178,7 +165,7 @@ t3code() {
     (umask 077 && echo "{\"keepAwakeWhileAgentsWork\":false}" >~/.t3/userdata/settings.json)
   fi'
   # `t3 service install` alone listens only on the box itself, so no other device
-  # could connect directly. With --lan, private networks and the tailnet reach it, and
+  # could connect directly. With --lan, private networks reach it, and
   # each device needs a pairing code.
   as_user 't3 up --lan --yes'
 }
@@ -263,7 +250,6 @@ step name "setting the hostname"
 current=online
 online
 step record "recording the version"
-try_step tailscale_join "installing Tailscale"
 # A power cut between two parts of systemd breaks the system for good.
 step packages "installing packages (do not turn the PC off)"
 current=prepare_user
@@ -310,20 +296,12 @@ finished=()
 # The packages of first boot take about 2 GB of the root volume.
 apt-get clean || true
 rm -f /var/cache/arcaneos/*.deb
-ts=$(tailscale ip -4 2>/dev/null | head -n 1 || true)
-# late.sh writes the tags file only when the stick had a key. _SYSTEMD_UNIT leaves out the
-# lines of systemd, which do not say why.
-if [[ -z $ts && -e /etc/arcaneos/tailscale-tags ]]; then
-  ts="(Tailscale not joined: $(journalctl _SYSTEMD_UNIT=arcaneos-tailscale.service -n 1 -o cat 2>/dev/null | cut -c1-100))"
-elif [[ -z $ts ]]; then
-  ts="(no Tailscale key on the stick: local network only)"
-fi
 if ((${#failed[@]})); then
-  status "incomplete, ${failed[*]} failed (see $state/${failed[0]}.log): ssh $user@$(hostname) $ts"
+  status "incomplete, ${failed[*]} failed (see $state/${failed[0]}.log): ssh $user@$(hostname)"
 elif grep -q '^arcaneos: .* failed$' "$state/tools.log"; then
-  status "dev tools incomplete (see $state/tools.log): ssh $user@$(hostname) $ts"
+  status "dev tools incomplete (see $state/tools.log): ssh $user@$(hostname)"
 else
-  status "ready: ssh $user@$(hostname) $ts"
+  status "ready: ssh $user@$(hostname)"
 fi
 count_install || true
 # Always reboot once: the new kernels, the RAM that kdump held, and the user's new

@@ -54,16 +54,6 @@ on this computer. Add lines for more:
 | `ARCANEOS_TIMEZONE=Europe/Berlin` | Another time zone |
 | `ARCANEOS_IP_TEMPLATE=192.168.1.50/24` | The installer shows this address when it asks for a fixed one |
 | `ARCANEOS_DNS_TEMPLATE=1.1.1.1,9.9.9.9` | The same for the DNS servers, if your router is not one |
-| `TS_AUTHKEY_FILE=~/.config/arcaneos/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
-
-Make a Tailscale key that is **not** reusable. It works once, so nobody can use it
-again if you lose the stick.
-
-This command asks for the Tailscale key, and writes the file. You do not see what you type.
-
-```sh
-stick/secret.sh tailscale
-```
 
 All settings are at the top of [`stick/build.sh`](../stick/build.sh).
 
@@ -133,10 +123,9 @@ Host arcaneos
   UserKnownHostsFile ~/.config/arcaneos/known_hosts
 ```
 
-The address can change. `arcaneos.local` is often better on your own network. With
-Tailscale, use `arcaneos`.
+The address can change. `arcaneos.local` is often better on your own network.
 
-Before step 6, and again if you change `HostName` to the Tailscale name, confirm
+Before step 6, confirm
 both the hostname and the build ID from step 3 (an old PC can hold the name or
 address, and all PCs from this computer share one SSH host key):
 
@@ -178,25 +167,18 @@ Choose one:
 
 | How you want to reach it | Command |
 |---|---|
-| Tailscale | `ssh arcaneos t3 pair --tailscale` |
 | [T3 Connect](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md): from anywhere, with a T3 account | `ssh arcaneos t3 connect --for you@example.com` |
 | Your own network only | `ssh arcaneos 't3 up --lan --yes; sleep 10; t3 pair'` |
 
 - **T3 Connect** prints a code. In T3 Code, open your account menu, then **T3
   Connect**, and approve the same code. Check your email address in the command.
   Whoever owns that account can control the PC. A free account links 3 machines.
-- **The other two** print a QR code, an **App link**, and a **Pairing URL**. Open the
+- **Your own network:** the command prints a QR code, an **App link**, and a **Pairing URL**. Open the
   **App link** (T3 Code asks "Add the backend at ...?"), scan the QR code with your phone,
   or paste the **Pairing URL** under **Settings → Environments → Add environment**. On a
   local network without HTTPS, `app.t3.codes` cannot pair: open the **Pairing URL** in a
   browser, or use the desktop or phone app. The link works once and for 5 minutes. Treat
   it as a password and do not share it.
-- **Tailscale** needs MagicDNS and HTTPS certificates. Turn both on at
-  <https://login.tailscale.com/admin/dns>. HTTPS certificates put the PC's full Tailscale
-  name (such as `arcaneos.your-tailnet.ts.net`) in a public certificate list; people can read
-  the name there, but cannot reach the PC. Then open the PC in the
-  [admin console](https://login.tailscale.com/admin/machines) and choose **Disable key
-  expiry**. If you do not, the PC leaves your tailnet after 180 days.
 
 ## 8. Check
 

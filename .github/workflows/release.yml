@@ -1,21 +1,17 @@
-# Makes a release from main: raise the number in VERSION, and add it to CHANGELOG.md
-# and the README. Every release, also a small fix, gets a new number. Then an admin
-# tags that commit, and runs this: Actions, Release, Run workflow.
-#   git push origin <commit>:refs/tags/v0.0.2
-# Agents install the newest release as root, so only an admin can make a tag. This
-# workflow cannot.
+# Makes a release from a tag. First raise the number in VERSION, and add it to CHANGELOG.md and the
+# README. When that commit is on main, tag it:
+#   git push origin HEAD:refs/tags/v0.2.0
 #
-# It publishes only when the fast checks and the VM install pass. The setup
-# prompt downloads the newest release, so a broken main never reaches people.
-# The install test builds the package layer, installs with it, and hands over that
-# same file. bin/publish writes its hash into the tarball.
+# The fast checks must pass. Then this builds the package layer and publishes it. It installs
+# nothing: vm-install.yml installs the newest release in a VM each night, and on request.
 #
 # To take a broken release back, mark it as a prerelease. "Latest" is then the
 # release before it, and the setup prompt gets that one:
-#   gh release edit v0.0.1 --prerelease
+#   gh release edit v0.1.0 --prerelease
 name: Release
 on:
-  workflow_dispatch:
+  push:
+    tags: ["v*"]
 permissions: {}
 concurrency:
   group: release
@@ -33,16 +29,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The version is new, on main, and in CHANGELOG.md
+      - name: The tag fits VERSION, and CHANGELOG.md has it
         id: notes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version=//p' VERSION) stage=$(sed -n 's/^stage=//p' VERSION) tag=v$version
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION has no number such as 0.0.1"; exit 1; }
-          [[ $GITHUB_REF == refs/heads/main ]] || { echo "::error::release from main"; exit 1; }
+          [[ $GITHUB_REF_NAME == "$tag" ]] || { echo "::error::the tag is $GITHUB_REF_NAME, and VERSION says $version"; exit 1; }
           ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || { echo "::error::$tag is out already, raise the number in VERSION"; exit 1; }
-          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq .sha) == "$GITHUB_SHA" ]] || { echo "::error::an admin must tag this commit first: git push origin $GITHUB_SHA:refs/tags/$tag"; exit 1; }
           notes=$(awk -v v="$tag" '/^## / { on = ($2 == v); next } on' CHANGELOG.md)
           [[ -n ${notes//[[:space:]]/} ]] || { echo "::error::CHANGELOG.md has no '## $tag'"; exit 1; }
           { echo "tag=$tag"; echo "title=${stage:+${stage^} }Release $version"; echo "notes<<END_OF_NOTES"; echo "$notes"; echo "END_OF_NOTES"; } >>"$GITHUB_OUTPUT"
@@ -52,18 +47,10 @@ jobs:
     permissions:
       contents: read
     secrets: inherit
-  install:
-    needs: notes
-    uses: ./.github/workflows/vm-install.yml
-    permissions:
-      contents: read
-      issues: write
-    with:
-      ref: ${{ github.sha }}
   publish:
-    needs: [notes, check, install]
+    needs: [notes, check]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -71,21 +58,17 @@ jobs:
       TITLE: ${{ needs.notes.outputs.title }}
       NOTES: ${{ needs.notes.outputs.notes }}
       GH_TOKEN: ${{ github.token }}
-      LAYER_SHA256: ${{ needs.install.outputs.layer_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: arcaneos-packages.squashfs
-          path: stick/.cache
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: arcaneos-packages.txt
-          path: stick/.cache
-      - name: The layer is the one that passed the install test
-        run: echo "$LAYER_SHA256  stick/.cache/arcaneos-packages.squashfs" | sha256sum -c
+          fetch-depth: 0 # bin/publish looks for the commit on main
+      - name: Build the package layer
+        run: |
+          (($(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) >= 25)) ||
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xorriso squashfs-tools
+          stick/layer.sh
       # gh uploads the files to a draft and then publishes it, which immutable
       # releases need. It fails when the tag is already a release.
       - run: |

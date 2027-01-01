@@ -257,17 +257,17 @@ systemctl() {
                 self.assertIn("  arcaneos: " + status.replace("\\", "\\\\") + "\n", shown)  # agetty reads \n
             subprocess.run(["bash", "-c", script, "console", "installing x: y", *"123456789"], check=True,
                            env={**os.environ, "minutes": "12"})
-            self.assertIn("  SETTING UP: STEP 10 OF 11, 12 MIN  ", Path(tmp, "issue.d/arcaneos.issue").read_text())
+            self.assertIn("  SETTING UP: STEP 10 OF 10, 12 MIN  ", Path(tmp, "issue.d/arcaneos.issue").read_text())
         self.assertEqual(re.findall(r"^arcaneOS .*$", issue, re.M), ["arcaneOS Alpha Release 0.0.1 (abcdef0)"])
         self.assertEqual(re.findall(r"^  arcaneos: .*$", issue, re.M), ["  arcaneos: ready: ssh a@b"])
         self.assertIn("Ubuntu 26.04 \\n (\\l)\n", issue)
         self.assertIn("■ installing x", issue)
         self.assertRegex(issue, r"\x1b\[30;42m  READY ")  # green
         self.assertEqual(list(bars.values()), [
-            ("45", "SETTING UP: STEP 3 OF 11"), ("43", "NO INTERNET YET"), ("43", "A STEP FAILED. IT TRIES AGAIN BY ITSELF"),
+            ("45", "SETTING UP: STEP 3 OF 10"), ("43", "NO INTERNET YET"), ("43", "A STEP FAILED. IT TRIES AGAIN BY ITSELF"),
             ("43", "NO NETWORK CARD FOUND"), ("43", "READY, BUT SOMETHING IS MISSING")])
         firstboot = (ROOT / "usr/local/sbin/arcaneos-firstboot").read_text()
-        self.assertEqual(len(re.findall(r"^ *(?:try_)?step \w+ \"", firstboot, re.M)), 11)  # `steps` in the script
+        self.assertEqual(len(re.findall(r"^ *(?:try_)?step \w+ \"", firstboot, re.M)), 10)  # `steps` in the script
         # The console font of the box has these two and no half blocks.
         self.assertEqual({c for c in issue if ord(c) > 126}, {"█", "■"})
 

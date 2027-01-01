@@ -25,9 +25,6 @@
 #                                 for a fixed IP address, and you change what is different.
 #   ARCANEOS_DNS_TEMPLATE         the DNS servers that it shows, with commas and no spaces
 #                                 (default: the gateway, which is right for most routers)
-#   TS_AUTHKEY_FILE, TS_TAGS      Tailscale: an auth key (tskey-auth-...) or an
-#                                 OAuth client secret (tskey-client-..., needs
-#                                 TS_TAGS, default tag:box). TS_AUTHKEY works too.
 #   ARCANEOS_HOME                     where the box SSH host key lives (default
 #                                 ~/.config/arcaneos). Every box from this machine
 #                                 gets that one key, so `find.sh` can tell a
@@ -40,7 +37,7 @@
 #                                 and `none` builds without one.
 #
 # Output: stick/.cache/arcaneos-<version>-<commit>.iso. It holds the
-# Tailscale key, the console password hash, and the SSH host key, so keep the stick
+# console password hash, and the SSH host key, so keep the stick
 # private. .cache/ stays out of git.
 # EXTRA_CMDLINE adds kernel flags, for example console=ttyS0 for a VM test.
 # Needs xorriso, curl, ssh-keygen, and python3. Works on macOS and Linux.
@@ -162,13 +159,11 @@ import os, shlex, sys
 allowed = {
     "GITHUB_USER", "SSH_KEYS_FILE", "ARCANEOS_USER", "ARCANEOS_NAME", "ARCANEOS_HOSTNAME",
     "ARCANEOS_HOSTNAME_PREFIX", "ARCANEOS_TIMEZONE", "ARCANEOS_PASSWORD_HASH", "T3CODE_CHANNEL",
-    "TS_AUTHKEY_FILE", "TS_AUTHKEY",
-    "TS_TAGS", "ARCANEOS_HOME", "EXTRA_CMDLINE", "ARCANEOS_INSTALL_PING", "DO_NOT_TRACK", "ARCANEOS_LAYER",
+    "ARCANEOS_HOME", "EXTRA_CMDLINE", "ARCANEOS_INSTALL_PING", "DO_NOT_TRACK", "ARCANEOS_LAYER",
     "ARCANEOS_IP_TEMPLATE", "ARCANEOS_DNS_TEMPLATE",
 }
 # Two ways to give the same setting: one in the environment also wins over the other in the file.
-pairs = [("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX"),
-         ("TS_AUTHKEY_FILE", "TS_AUTHKEY")]
+pairs = [("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX")]
 other = {a: b for pair in pairs for a, b in (pair, pair[::-1])}
 with open(sys.argv[1]) as f:
     for line_no, line in enumerate(f, 1):
@@ -247,7 +242,6 @@ if [[ -r $tz/zone.tab && -r $tz/tzdata.zi ]]; then
 fi
 [[ ${ARCANEOS_IP_TEMPLATE:-} =~ ^([0-9.]+/[0-9]+)?$ ]] || fail "ARCANEOS_IP_TEMPLATE must look like 192.168.1.50/24"
 [[ ${ARCANEOS_DNS_TEMPLATE:-} =~ ^[0-9a-fA-F.:,]*$ ]] || fail "ARCANEOS_DNS_TEMPLATE must be IP addresses, with commas and no spaces"
-[[ -z ${TS_AUTHKEY_FILE:-} ]] || TS_AUTHKEY=$(tr -d '[:space:]' <"$TS_AUTHKEY_FILE")
 
 fetch_iso
 fetch_layer
@@ -333,19 +327,6 @@ for k, v in {"@USER@": json.dumps(user), "@NAME@": realname, "@TIMEZONE@": zone,
 print(text, end="")
 PY
 
-# An OAuth secret needs tags and the flags that make its node permanent and
-# preapproved. A plain auth key joins as the key's owner, with tags only if set.
-if [[ -n ${TS_AUTHKEY:-} ]]; then
-  key=$TS_AUTHKEY
-  tags=${TS_TAGS:-}
-  if [[ $key == tskey-client-* ]]; then
-    key="$key?ephemeral=false&preauthorized=true"
-    tags=${tags:-tag:box}
-  fi
-  printf '%s\n' "$key" >"$stage/arcaneos/tailscale-authkey"
-  printf '%s\n' "$tags" >"$stage/arcaneos/tailscale-tags"
-fi
-
 # The newest kernel from Ubuntu 26.10 (Linux 7.3), for the drivers of new
 # PCs. Canonical signs it, so Secure Boot works. late.sh installs it.
 # The package layer has this kernel too, so then the stick needs no copy.
@@ -428,7 +409,6 @@ row "Login name" "$user"
 row "SSH public keys" "${SSH_KEYS_FILE:-https://github.com/${GITHUB_USER:-}.keys}"
 echo "  SSH keys that can log in: $(grep -c . "$stage/arcaneos/authorized_keys")"
 row "SSH host key" "$keys/ssh_host_ed25519_key"
-if [[ -n ${TS_AUTHKEY:-} ]]; then row "Tailscale key" "${TS_AUTHKEY_FILE:-TS_AUTHKEY}"; fi
 if [[ -n ${ARCANEOS_PASSWORD_HASH:-} ]]; then row "Password hash" ARCANEOS_PASSWORD_HASH; fi
 echo
 if ((ping)); then

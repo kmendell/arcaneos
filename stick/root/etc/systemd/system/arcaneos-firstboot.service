@@ -1,5 +1,5 @@
 [Unit]
-Description=arcaneos first boot: name, Tailscale, dev tools
+Description=arcaneos first boot: name, packages, dev tools
 Wants=network-online.target
 # cloud-config sets the installer's password; first boot locks it after that.
 After=network-online.target cloud-config.service

@@ -1,5 +1,5 @@
 # The agent screen: a virtual X display on :99, always on. VNC listens on
-# localhost:5999 only. `tailscale serve` shares it on the tailnet.
+# localhost:5999 only. To watch it, use an SSH tunnel.
 # :99, not :1: a desktop or login screen on the box takes the low numbers.
 # With a GPU, -rendernode gives Xvnc DRI3, so OpenGL, Vulkan, Chrome, and
 # Electron render on the GPU. Without one, everything falls back to software.

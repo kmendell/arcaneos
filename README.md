@@ -56,7 +56,7 @@ and the settings that agents need. It is not a new Linux distribution.
   the root volume is small.
 - **Arcane's dev tools:** golangci-lint, air, git-cliff, the Depot CLI and `gh stack`.
 - **The installer asks for a fixed IP address.** Without a key press, it uses DHCP.
-- **Only Ethernet.** The Wi-Fi setup and the workarounds for Wi-Fi cards are gone.
+- **Only Ethernet, and no Tailscale.** The setup of both is gone, and the workarounds for Wi-Fi cards.
 - **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
 - **The agents' notes** say how several agents can work on Arcane at the same time.
 - **You are the only author of your commits.** Git removes lines that credit Claude or Codex, and
@@ -75,7 +75,6 @@ and the settings that agents need. It is not a new Linux distribution.
   through WSL2, but nobody has tried it on a real PC.
 - An Ethernet cable. arcaneOS does not set up Wi-Fi.
 - A Claude or ChatGPT account, or an API key
-- Optional: [Tailscale](https://tailscale.com), to reach the PC from anywhere
 
 No spare PC yet? [Try it in a virtual machine](docs/setup-by-hand.md#try-it-in-a-virtual-machine).
 
@@ -217,8 +216,8 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
 
 ### `arcaneos.local` stops working
 
-- **You see:** the PC does not answer as `arcaneos.local` after a restart. Its address and
-  Tailscale still work.
+- **You see:** the PC does not answer as `arcaneos.local` after a restart. Its address
+  still works.
 - **Check:** `systemctl status avahi-daemon | grep running` shows the name with a number,
   such as `[arcaneos-2.local]`.
 - **Do:** `sudo systemctl restart avahi-daemon`, or use `arcaneos-2.local` until the next
@@ -236,18 +235,6 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
   `t3 service restart`. If `t3 service status` shows an older version or `restart-pending`,
   run `t3 update --yes`. A restart and an update both stop running agent turns.
 - **Open:** nobody knows yet why the address disappears.
-
-### The PC leaves your tailnet after 180 days
-
-- **You see:** the PC is gone from Tailscale. SSH on your own network still works.
-- **Check:** `tailscale status --json | jq -r .Self.KeyExpiry` prints a date. `null` means
-  that it never expires.
-- **Do, before that date:** open the PC in the
-  [admin console](https://login.tailscale.com/admin/machines) and choose **Disable key
-  expiry**.
-- **Do, after it:** run
-  `ssh -t -o HostName=arcaneos.local arcaneos 'sudo tailscale up --operator=$USER'` on your
-  computer, in the same network, and open the link. Then disable the expiry.
 
 ### `apt-get update` fails and names `stonking`
 
@@ -309,7 +296,7 @@ We tested this only with Ubuntu's package lists, not on a PC with an NVIDIA card
 ## License
 
 [MIT](LICENSE). arcaneOS is a set of scripts. Your computer builds the installer from
-Ubuntu and a file of packages from Ubuntu, GitHub, Docker and Tailscale, which comes with each
+Ubuntu and a file of packages from Ubuntu, GitHub and Docker, which comes with each
 release. Your PC downloads Claude Code, Codex, Chrome and the other tools from
 their makers. Their terms apply to you. Ubuntu is a trademark of Canonical. arcaneOS is
-not made or endorsed by Canonical, Anthropic, OpenAI, Google or Tailscale.
+not made or endorsed by Canonical, Anthropic, OpenAI or Google.

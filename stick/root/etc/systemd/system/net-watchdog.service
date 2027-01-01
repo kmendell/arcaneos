@@ -1,5 +1,5 @@
 [Unit]
-Description=Recover a lost network (netplan, then Tailscale)
+Description=Recover a lost network
 
 [Service]
 Type=oneshot

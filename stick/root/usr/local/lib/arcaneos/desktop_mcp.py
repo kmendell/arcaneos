@@ -328,7 +328,7 @@ def screen_info() -> str:
         watch = f"To watch: vnc://{host}:{port} on the tailnet (without one, SSH tunnel to port {port})"
     else:
         host = os.uname().nodename
-        watch = ("Could not confirm Tailscale sharing. To watch, use an SSH tunnel "
+        watch = ("To watch, use an SSH tunnel "
                  f"(`ssh -o ExitOnForwardFailure=yes -L {port}:localhost:{port} {host}`, then `vnc://localhost:{port}`)")
     return told(f"Private screen: space {s['n']}, DISPLAY={d}. {shell} {watch}, or arcaneos on the "
                 f"main screen. The screen stops 30 minutes after this session ends. "

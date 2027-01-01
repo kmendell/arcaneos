@@ -113,6 +113,7 @@ stick/layer.sh
 ARCANEOS_LAYER=$PWD/stick/.cache/arcaneos-packages.squashfs tests/vm-install.sh
 ```
 
-The Release workflow builds the layer in the same way, tests it, and publishes that file.
+The Release workflow builds the layer in the same way, and publishes it. It installs nothing. The
+Install test workflow installs the newest release in a VM each night, and any commit on request.
 
 `main` can be broken. People install the [newest release](https://github.com/kmendell/t3os/releases/latest).

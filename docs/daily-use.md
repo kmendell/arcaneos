@@ -36,9 +36,8 @@ Optional setup in T3 Code:
 An agent gets a private screen when it first needs one. It goes away 30
 minutes after the session ends. There is also one main screen that is always there.
 
-With Tailscale, open `vnc://arcaneos:5999` in a VNC viewer. A Mac has one: in Finder,
-choose **Go → Connect to Server**. Without Tailscale, run
-`ssh -L 5999:localhost:5999 arcaneos` and open `vnc://localhost:5999`.
+Run `ssh -L 5999:localhost:5999 arcaneos`, and open `vnc://localhost:5999` in a VNC viewer. A Mac
+has one: in Finder, choose **Go → Connect to Server**.
 
 The password is in `~/.config/arcaneos/vnc-password` on the computer that you used for
 the setup.
@@ -49,8 +48,8 @@ the setup.
   then **Input**, turn off **View only**, and choose **OK**. To go back, press F8 and
   choose **Disconnect**. If F8 opens the menu of your own viewer, such as TigerVNC,
   choose **Send F8** in it first.
-- You can also open a screen directly: `vnc://arcaneos:5911` is screen 1,
-  `vnc://arcaneos:5912` is screen 2.
+- You can also open a screen directly, in the same way. Screen 1 has the port 5911, and screen 2
+  has 5912.
 - Chrome on screen 1 saves downloads in `~/Downloads/screen-1/`, and so on. The files stay
   after the screen closes.
 - For your own picture on all screens, save it on the PC as
@@ -60,10 +59,8 @@ the setup.
 ## Updates
 
 These update by themselves: Claude Code and Codex each hour, and Ubuntu security
-fixes, Chrome, the GitHub CLI and Tailscale each day. Running agents keep their
-version until they end, and an open Chrome keeps its version until it closes. An
-update of Tailscale restarts it. This can end an SSH session over Tailscale, so use
-`tmux` for work that must go on.
+fixes, Chrome, Git and the GitHub CLI each day. Running agents keep their
+version until they end, and an open Chrome keeps its version until it closes.
 
 A new Linux kernel starts at the next restart. The PC never restarts for an update, so
 restart it now and then. It waits for a restart if
@@ -141,7 +138,7 @@ line with `FAIL`. Some lines with `WARN`
 ## When something is wrong
 
 First read [Known catches](../README.md#known-catches), or give that link to your
-agent. It has the problems with hardware, the kernel, Tailscale and T3 Connect.
+agent. It has the problems with hardware, the kernel and T3 Connect.
 
 **The screen says `dev tools incomplete` or `incomplete, ... failed`.** A website was
 blocked or down. The rest is installed. This runs the failed steps again. It restarts the
@@ -155,15 +152,6 @@ ssh arcaneos 'sudo rm -f /var/lib/arcaneos/done /var/lib/arcaneos/tools.done && 
 
 ```sh
 ssh arcaneos 'tail -n 20 /var/lib/arcaneos/*.log'
-```
-
-**The screen says `Tailscale not joined`.** The key on the stick was wrong, too old or
-used before. On your own network, run this and open the link. The second command shares
-the agent screens on your tailnet:
-
-```sh
-ssh -t arcaneos 'sudo tailscale up --operator=$USER'
-stick/desktop.sh arcaneos
 ```
 
 **The PC does not answer.** Look at its screen. It shows its address and an error,
@@ -192,19 +180,17 @@ ssh arcaneos systemctl --user restart arcaneos-spaced
 
 ## Change the name of the PC
 
-Run this on the PC. SSH over Tailscale stops for a moment.
+Run this on the PC.
 
 ```sh
 new=my-pc
 sudo sed -i "s/^127\.0\.1\.1 .*/127.0.1.1 $new/" /etc/hosts
 sudo hostnamectl set-hostname "$new"
 sudo sed -i "s/^\(  arcaneos: .*ssh [^@]*@\)[^ ]*/\1$new/" /etc/issue.d/arcaneos.issue
-sudo tailscale set --hostname=
-sudo systemctl restart avahi-daemon tailscaled
+sudo systemctl restart avahi-daemon
 ```
 
-A name that you set in the Tailscale admin console wins. Change the name in your
-`~/.ssh/config` too.
+Change the name in your `~/.ssh/config` too.
 
 ## Remove arcaneOS
 

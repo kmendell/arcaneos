@@ -219,10 +219,10 @@ class LayerTests(unittest.TestCase):
                             ARCANEOS_HOSTNAME="izmir", ARCANEOS_TIMEZONE="Europe/Istanbul", ARCANEOS_NAME="İpek")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Europe/Istanbul", (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8"))
-        result = subprocess.run(["bash", str(STICK / "secret.sh"), "tailscale"], input="example\n", text=True, capture_output=True,
+        result = subprocess.run(["bash", str(STICK / "secret.sh"), "claude"], input="example\n", text=True, capture_output=True,
                                 env={**os.environ, **env, "ARCANEOS_HOME": str(self.tmp / "keys")})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.tmp / "keys/secrets/tailscale").read_text(), "example")
+        self.assertEqual((self.tmp / "keys/secrets/claude").read_text(), "example")
 
     def test_settings_that_the_pc_would_refuse_stop_the_build(self):
         layer = {"ARCANEOS_LAYER": str(self.tmp / "id.pub")}

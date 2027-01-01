@@ -8,8 +8,8 @@
 # you know the hostname; pass any SSH options (such as -i ~/.ssh/arcaneos) after it,
 # or with no name. If the PC gets a new address, for example after a restart,
 # wait.sh finds it again. Ends with "ready: <address>".
-# Exit codes: 0 ready, 2 ready with something missing (failed steps, Tailscale
-# not joined, or no final status), 1 not ready after 90 minutes.
+# Exit codes: 0 ready, 2 ready with something missing (failed steps, or no
+# final status), 1 not ready after 90 minutes.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 user=${1:?usage: wait.sh <user> <build-id> [<name>] [<ssh option>...]}
@@ -90,7 +90,7 @@ while ((SECONDS < 5400)); do
       if [[ $reply == *$'\nrestarted' ]]; then
         # The other texts say what is missing. Repeat them, they can be far above.
         code=0
-        [[ $step == "ready: "* && $step != *"Tailscale not joined"* ]] || code=2
+        [[ $step == "ready: "* ]] || code=2
         ((code == 0)) || say "incomplete: ${step:-no final status from the PC}"
         echo "ready: $address"
         exit $code

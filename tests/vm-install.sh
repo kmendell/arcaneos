@@ -13,7 +13,7 @@
 # test machine without the clone: `git archive --prefix=arcaneos/ HEAD`. For the files
 # of a release: unpack its arcaneos.tar.gz and copy tests/ into it.
 #
-# The ISO never gets Tailscale or account credentials: build.sh runs
+# The ISO never gets account credentials: build.sh runs
 # with a clean environment.
 #   RTC_OFFSET       hardware clock error (default "+400 days", so TLS
 #                    certificates look expired. Try "+7 hours" too)
@@ -159,7 +159,7 @@ box 'v=$(ls /boot/vmlinuz-7.0.* | sort -V | tail -n 1 | sed "s|.*/vmlinuz-||") &
 
 echo "== packages"
 # With a package layer, first boot has little to download here.
-box 'grep -hE "^(Need to get|[0-9]+ upgraded)" /var/lib/arcaneos/{tailscale_join,packages,tools,desktop}.log'
+box 'grep -hE "^(Need to get|[0-9]+ upgraded)" /var/lib/arcaneos/{packages,tools,desktop}.log'
 box 'test -z "$(dpkg --audit)" && sudo apt-get check -qq && test ! -e /usr/sbin/policy-rc.d &&
   ! dpkg-query -W -f "\${Package} \${db:Status-Status}\n" snapd kdump-tools 2>/dev/null | grep " installed"' || fail "the packages are not right"
 
@@ -219,12 +219,12 @@ box 'test -z "${DISPLAY:-}"; timeout 10 import sqlite3, os 2>/dev/null; test $? 
   DISPLAY=:99 timeout 5 xdpyinfo >/dev/null' || fail "a stray import can block the shared screen"
 
 echo "== doctor"
-# These fail on a healthy box in this test: ext4 has no rollback, there is no
-# Tailscale key, and stick/desktop.sh has not run. Any other FAIL is a real one.
+# These fail on a healthy box in this test: ext4 has no rollback, and stick/desktop.sh has not
+# run. Any other FAIL is a real one.
 "$root/bin/arcaneos-doctor" --json arcaneos-vm >"$work/doctor.json" || true
 python3 - "$work/doctor.json" <<'PY' || fail "the doctor found a problem"
 import json, sys
-expected = {"sandbox.snapshots", "boot.tailscale", "screen.desktop-mcp"}
+expected = {"sandbox.snapshots", "screen.desktop-mcp"}
 required = {"boot.kernel", "sandbox.firewall", "screen.display", "screen.browser", "limits.disk", "limits.reflink"}
 [host] = json.load(open(sys.argv[1]))
 print(host.get("error", f"{len(host['checks'])} checks"))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the agent screens and the desktop MCP server on an arcaneOS box, from the
 # setup machine: Xvnc :99 with openbox, the per-session space daemon, the VNC
-# password, the tailnet VNC port, and the `desktop` MCP server for Claude Code
+# password, and the `desktop` MCP server for Claude Code
 # and Codex. Run it once after first boot, and again to update the screens.
 #   stick/desktop.sh <ssh-host> [color]      e.g. desktop.sh arcaneos '#ffbf00'
 # The color is for the box name on the main screen (default white).
@@ -98,13 +98,6 @@ r 'systemctl --user daemon-reload &&
      { xrandr --newmode arcaneos-1440x900 0 1440 1440 1440 1440 900 900 900 900 2>/dev/null
        xrandr --addmode VNC-0 arcaneos-1440x900 && xrandr --output VNC-0 --mode arcaneos-1440x900; }; } &&
    systemctl --user restart arcaneos-wm arcaneos-panel arcaneos-spaced'
-# Tailscale would replace a forward that the user made on this port.
-r 'forwards=$(tailscale serve status --json) || exit
-   if ! grep -q "\"5999\":" <<<"$forwards"; then
-     tailscale serve --bg --tcp 5999 tcp://localhost:5999 >/dev/null
-   elif ! grep -A1 "\"5999\":" <<<"$forwards" | grep -q "\"localhost:5999\""; then
-     echo "VNC not shared: this box already forwards port 5999 to something else"; fi' ||
-  echo "VNC not shared yet: the box is not on the tailnet"
 # Re-added every run, so boxes that ran it from the old /opt/arcaneos/desktop-mcp
 # venv move to the system python3. Running sessions keep their old server.
 r 'bash -lc "claude mcp remove --scope user desktop >/dev/null 2>&1; claude mcp add --scope user desktop -- /usr/bin/python3 /usr/local/lib/arcaneos/desktop_mcp.py >/dev/null"'

@@ -15,7 +15,7 @@ This page is the reference for people who want to know or change how it works.
    this check, and it stops when there is more than one internal disk.
 4. Ubuntu's own installer runs without network, with `autoinstall.yaml`. Then
    `late.sh` copies `root/` into the new system.
-5. At the first start, `arcaneos-firstboot` sets up storage, the name, Tailscale,
+5. At the first start, `arcaneos-firstboot` sets up storage, the name,
    packages, agents, dev tools and the agent screens. It restarts the PC once.
 6. `desktop.sh` and `github.sh` finish the setup over SSH.
 
@@ -27,8 +27,7 @@ This page is the reference for people who want to know or change how it works.
 - Ubuntu can update storage metadata while it starts, even when the installer
   refuses to continue. Disconnect a disk that must not change at all.
 - Keep the USB drive, the ISO and `.cache` private. They hold the SSH host key of
-  the PC, and the Tailscale key and console password hash if you give
-  them.
+  the PC, and the console password hash if you give one.
 - There is no ISO to download. Each one is made for its owner.
 
 ## Settings
@@ -44,8 +43,7 @@ Only `build.sh` reads the file. `find.sh`, `wait.sh`, `desktop.sh` and `secret.s
 use `ARCANEOS_HOME`, but only from the environment. To change it, run
 `export ARCANEOS_HOME="$HOME/my-pc"` in each terminal before you run any of these scripts. If
 it is only in the file, `find.sh` and `wait.sh` look for the SSH host key in the default
-folder and do not find the PC. `TS_AUTHKEY_FILE` has its own path
-and does not follow `ARCANEOS_HOME`.
+folder and do not find the PC.
 
 | Setting | Meaning | Default |
 |---|---|---|
@@ -59,7 +57,6 @@ and does not follow `ARCANEOS_HOME`.
 | `T3CODE_CHANNEL` | `stable` or `nightly`. You cannot go back from nightly until stable has caught up | `stable` |
 | `ARCANEOS_IP_TEMPLATE` | Such as `192.168.1.50/24`. The installer shows it when it asks for a fixed IP address, and you change what is different | Empty |
 | `ARCANEOS_DNS_TEMPLATE` | The DNS servers that it shows then, such as `1.1.1.1,9.9.9.9`. Set it if your router does not answer DNS | The gateway |
-| `TS_AUTHKEY_FILE`, `TS_TAGS` | Tailscale auth key, or an OAuth client secret with its tags | Not joined |
 | `ARCANEOS_INSTALL_PING` | `1` sends an [anonymous ping](../docs/security.md#what-arcaneos-sends) to the t3os team after the install | `0` |
 | `ARCANEOS_HOME` | Folder for the SSH host key, `known_hosts`, `secrets/` and `vnc-password`. Export it, do not set it only in the file | `~/.config/arcaneos` |
 | `ARCANEOS_LAYER` | A [package layer](#package-layer) that you built, or `none` | The one of the release |
@@ -74,7 +71,7 @@ and does not follow `ARCANEOS_HOME`.
 - **For Arcane:** Docker with Compose and Buildx, rootless Podman, golangci-lint, air, git-cliff,
   Depot CLI, and `gh stack` after the GitHub login
 - **Browsers:** Google Chrome, and Chromium for Playwright
-- **Remote access:** OpenSSH, Tailscale, TigerVNC
+- **Remote access:** OpenSSH, TigerVNC
 
 It removes snap.
 
@@ -91,7 +88,7 @@ them already installed, so the PC gets them from the USB drive.
   and gets what is newer. A Git clone has no layer, and neither has a build that could
   not download it. Then `build.sh` puts only the newer kernel on the ISO, and the PC
   downloads the rest.
-- It has the packages from Ubuntu, the GitHub CLI, Git, Docker and Tailscale. Chrome and the agents
+- It has the packages from Ubuntu, the GitHub CLI, Git and Docker. Chrome and the agents
   come from their makers at the first start.
 - The package names are in `root/usr/local/lib/arcaneos/packages.sh`, for first boot and for
   the layer.
@@ -150,8 +147,7 @@ can use at most 6 GB of memory and 1 GB of swap for each screen.
 - Codex keeps one `desktop` process for each thread until its app server restarts. Each
   one uses about 15 MB.
 - The main screen is `:99`, on VNC port 5999. Screen N is `:100+N`, on VNC port
-  5910+N. `tailscale serve` shares the ports on your tailnet. If you already
-  forward such a port to something else, that stays, and the screen is only on `localhost`.
+  5910+N. The ports are only on `localhost`, so use an SSH tunnel to watch.
 - T3 Code ends an agent after **Stop**, and 2 to 8 minutes after its last answer. The
   next message starts it again, and its first desktop action gives it the same screen
   back. At most 3 screens wait like this. With more, the oldest one closes early.
@@ -192,7 +188,7 @@ our own.
 ## Clock
 
 A PC with an empty battery can have a very wrong clock, and then downloads fail.
-First boot compares the clock with `https://pkgs.tailscale.com` and corrects it. It
+First boot compares the clock with `https://www.cloudflare.com` and corrects it. It
 accepts an expired certificate, but still checks who signed it and for which host.
 After that, chrony keeps the time from the servers of Ubuntu and Cloudflare.
 
@@ -250,7 +246,7 @@ storage layout, KVM access and `bin/arcaneos-doctor`.
 A clone tests the installer without a package layer. To test one, set `ARCANEOS_LAYER` to its
 file.
 
-It does not test a Tailscale join, real firmware or `desktop.sh`. The other
+It does not test real firmware or `desktop.sh`. The other
 tests need no VM: `python3 -m unittest discover tests`.
 
 ## Files
@@ -261,7 +257,7 @@ tests need no VM: `python3 -m unittest discover tests`.
 | `layer.sh` | Linux, for a release | Builds the [package layer](#package-layer) |
 | `secret.sh` | your computer, in a terminal | Asks for a password or key and saves it for the build |
 | `flash.sh` | your computer, in a terminal | Shows the USB drive, asks, then writes and checks it, with live progress in the terminal and `.cache/flash.status` |
-| `find.sh` | your computer | Finds your PCs by their SSH host key, on the tailnet and the local network |
+| `find.sh` | your computer | Finds your PCs by their SSH host key, on the local network |
 | `wait.sh` | your computer | Finds the PC by build ID and name, prints each first-boot step, follows address changes, and ends with `ready: <address>` |
 | `desktop.sh` | your computer | Sets up the agent screens, VNC and the `desktop` MCP server. Later changes come with [an update](../UPDATING.md) |
 | `github.sh` | your computer | Gives the PC its own GitHub login, which you approve in the browser. Adds a GitHub SSH key, sets your Git name and optional signing. It needs `gh` |
