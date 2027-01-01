@@ -59,6 +59,10 @@ if [[ ${SIGN:-} == 1 ]]; then
   rm -f "$pub"
 fi
 
+# For stacked pull requests. It needs the login, so first boot cannot install it.
+r 'gh extension list | grep -q github/gh-stack || gh extension install github/gh-stack' ||
+  echo "github: could not install gh stack. Later, on the PC: gh extension install github/gh-stack" >&2
+
 echo "== $name: GitHub checks"
 # GitHub exits 1 even when it accepts the key.
 r 'login=$(gh api user --jq .login) || exit

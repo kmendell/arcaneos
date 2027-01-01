@@ -13,14 +13,14 @@
 #   T3OS_USER                     login name on the box (default: this user)
 #   T3OS_NAME                     full name (default: T3OS_USER)
 #   T3OS_HOSTNAME                 one fixed name, or
-#   T3OS_HOSTNAME_PREFIX          <prefix>-<last 4 of the MAC> (default: t3os)
+#   T3OS_HOSTNAME_PREFIX          <prefix>-<last 4 of the MAC> (default: arcane)
 #   T3OS_TIMEZONE                 default: this machine's
 #   T3OS_PASSWORD_HASH            console password, as crypt(3) SHA-512. With
 #                                 none, the console login is locked; SSH and
 #                                 passwordless sudo still work.
 #   T3CODE_CHANNEL                stable (default), nightly, or preview
-#   T3OS_INSTALL_PING             0: the box does not count itself after the install
-#                                 (docs/security.md). DO_NOT_TRACK=1 does the same.
+#   T3OS_INSTALL_PING             1: the box counts itself for the t3os team after the
+#                                 install (docs/security.md). Off by default in arcaneOS.
 #   WIFI_SSID, WIFI_PASS_FILE     Wi-Fi. WIFI_PASS also works, but keep
 #                                 secrets out of command lines.
 #   TS_AUTHKEY_FILE, TS_TAGS      Tailscale: an auth key (tskey-auth-...) or an
@@ -72,7 +72,7 @@ elif prefix=$(git -C "$root" rev-parse --show-prefix 2>/dev/null) && [[ -z $pref
   commit=$(git -C "$root" rev-parse HEAD)
   changes=$(git -C "$root" status --porcelain -- stick bin docs README.md UPDATING.md VERSION)
 else
-  fail "cannot tell which commit $root is. Use a release (https://github.com/pingdotgg/t3os/releases) or a Git clone"
+  fail "cannot tell which commit $root is. Use a release (https://github.com/kmendell/t3os/releases) or a Git clone"
 fi
 modified=$([[ -z $changes ]] && echo false || echo true)
 name=t3os-$version${release_stage:+-$release_stage}-${commit:0:7}
@@ -146,7 +146,7 @@ fetch_layer() {
   [[ $hash =~ ^[0-9a-f]{64}$ ]] || fail "no SHA-256 in $here/layer.sha256"
   if [[ ! -s $file ]] || ! echo "$hash  $file" | check_sha 256 >/dev/null 2>&1; then
     echo "build: downloading the package layer (about 1.2 GB)"
-    download "https://github.com/pingdotgg/t3os/releases/download/v$version/t3os-packages.squashfs" "$file" "$hash" || {
+    download "https://github.com/kmendell/t3os/releases/download/v$version/t3os-packages.squashfs" "$file" "$hash" || {
       echo "build: WARNING: could not download the package layer. The installer works without it, but the PC then downloads all packages at its first start. Run this again to try again" >&2
       return 0
     }
@@ -219,15 +219,15 @@ esac
 if (LC_ALL=C; [[ ${T3OS_NAME:-} == *[:[:cntrl:]]* ]]); then
   fail "T3OS_NAME '$T3OS_NAME' cannot have a colon or a control character, such as a tab or line break"
 fi
-prefix=${T3OS_HOSTNAME_PREFIX:-t3os}
+prefix=${T3OS_HOSTNAME_PREFIX:-arcane}
 for n in "$prefix" "${T3OS_HOSTNAME:-ok}"; do
   (LC_ALL=C; [[ $n =~ ^[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$ ]]) || fail "'$n' is not a valid host name: use a-z, 0-9 and -"
 done
 channel=${T3CODE_CHANNEL:-stable}
 [[ $channel =~ ^(stable|nightly|preview)$ ]] || fail "T3CODE_CHANNEL must be stable, nightly, or preview"
-# Either variable turns the ping off. An unclear value does too.
+# Only T3OS_INSTALL_PING=1 turns the ping on, and DO_NOT_TRACK wins over it.
 ping=1
-[[ ${T3OS_INSTALL_PING:-1} == 1 ]] || ping=0
+[[ ${T3OS_INSTALL_PING:-0} == 1 ]] || ping=0
 [[ ${DO_NOT_TRACK:-0} =~ ^(0|false)$ ]] || ping=0
 zone=${T3OS_TIMEZONE:-$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*zoneinfo/||p' || true)}
 zone=${zone:-UTC}

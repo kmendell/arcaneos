@@ -93,11 +93,11 @@ class StampTests(unittest.TestCase):
         self.assertEqual(menu[0], f"Install t3os on an empty disk ({name}, {self.commit[:7]})")
         self.assertTrue(all(len(entry) < 78 for entry in menu), menu)
 
-    def test_either_variable_turns_the_install_ping_off(self):
+    def test_the_install_ping_is_off_unless_asked_for(self):
         config = self.tmp / "build.env"
         self.env["T3OS_CONFIG"] = str(config)
-        for env, line, ping in (({}, "", 1), ({"T3OS_INSTALL_PING": "0"}, "", 0), ({"DO_NOT_TRACK": "1"}, "", 0),
-                                ({"DO_NOT_TRACK": "true"}, "", 0), ({"DO_NOT_TRACK": "0"}, "", 1),
+        for env, line, ping in (({}, "", 0), ({"T3OS_INSTALL_PING": "1"}, "", 1), ({"T3OS_INSTALL_PING": "0"}, "", 0), ({"DO_NOT_TRACK": "1"}, "", 0),
+                                ({"DO_NOT_TRACK": "true"}, "", 0), ({"DO_NOT_TRACK": "0"}, "T3OS_INSTALL_PING=1", 1),
                                 ({"T3OS_INSTALL_PING": "1", "DO_NOT_TRACK": "1"}, "", 0),
                                 ({}, "T3OS_INSTALL_PING=0", 0), ({}, "DO_NOT_TRACK=1", 0)):
             with self.subTest(env=env, line=line):

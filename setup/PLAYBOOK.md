@@ -60,7 +60,7 @@ If the user wants to update an existing box, stop here and follow
 An agent on the box does that update.
 
 - `~/t3os/VERSION` has the version and its commit. Compare it with the newest
-  release: `curl -fsSL https://github.com/pingdotgg/t3os/releases/latest/download/VERSION`.
+  release: `curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/VERSION`.
   If yours is older, rename `~/t3os`, download again, and move
   `stick/.cache/ubuntu-*.iso` into the new `stick/.cache/`. Move only that file: each
   release has its own package layer. Never unpack over an old folder. Old files can get
@@ -261,13 +261,10 @@ paths, the builder also accepts `~/` and `$HOME/` for older settings.
 
 For one box, set `T3OS_HOSTNAME`. For several, set
 `T3OS_HOSTNAME_PREFIX` instead (with neither, boxes are
-`t3os-<MAC>`).
+`arcane-<MAC>`).
 
-After the install, the PC sends one anonymous "install completed" ping
-(`docs/security.md`, "What t3os sends"). It needs no line in the plan and no question. If
-the user asks what t3os sends, tell them. If they do not want it, add
-`T3OS_INSTALL_PING=0`. The builder also obeys `DO_NOT_TRACK=1` from this machine's
-environment, so do not unset it.
+The PC sends no "install completed" ping, because that goes to the t3os team. If the user asks
+what the PC sends, read `docs/security.md`, "What t3os sends".
 
 ## 6. Collect the secrets
 
@@ -611,7 +608,7 @@ End with a short summary:
 - [Daily use](../docs/daily-use.md): how to watch agents, update, and remove t3os.
 
 If something failed and you could not fix it, offer to write a bug report for
-https://github.com/pingdotgg/t3os/issues: what happened, the box hardware,
+https://github.com/kmendell/t3os/issues: what happened, the box hardware,
 `~/t3os/VERSION`, the box's `/var/lib/t3os/history.jsonl`, and the relevant log
 lines. Remove secrets, names, addresses and home folder paths. Issues are public.
 Show the user the full text, and let them post it.

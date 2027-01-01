@@ -53,13 +53,13 @@ and do not follow `T3OS_HOME`.
 | `T3OS_USER` | Login name | This computer's user |
 | `T3OS_NAME` | Full name | `T3OS_USER` |
 | `T3OS_HOSTNAME` | Name of the PC | |
-| `T3OS_HOSTNAME_PREFIX` | For several PCs from one stick: the prefix, and then the last 4 characters of the MAC address | `t3os` |
+| `T3OS_HOSTNAME_PREFIX` | For several PCs from one stick: the prefix, and then the last 4 characters of the MAC address | `arcane` |
 | `T3OS_TIMEZONE` | For example `Europe/Berlin` | This computer's zone |
 | `T3OS_PASSWORD_HASH` | Password for the PC's own keyboard, from `openssl passwd -6`. The `openssl` of macOS cannot make it, the one from Homebrew can | Locked |
 | `T3CODE_CHANNEL` | `stable` or `nightly`. You cannot go back from nightly until stable has caught up | `stable` |
 | `WIFI_SSID`, `WIFI_PASS_FILE` | Wi-Fi with a normal password (WPA personal) | Ethernet only |
 | `TS_AUTHKEY_FILE`, `TS_TAGS` | Tailscale auth key, or an OAuth client secret with its tags | Not joined |
-| `T3OS_INSTALL_PING` | `0` turns off the [anonymous ping](../docs/security.md#what-t3os-sends) after the install. `DO_NOT_TRACK=1` does too | `1` |
+| `T3OS_INSTALL_PING` | `1` sends an [anonymous ping](../docs/security.md#what-t3os-sends) to the t3os team after the install | `0` |
 | `T3OS_HOME` | Folder for the SSH host key, `known_hosts`, `secrets/` and `vnc-password`. Export it, do not set it only in the file | `~/.config/t3os` |
 | `T3OS_LAYER` | A [package layer](#package-layer) that you built, or `none` | The one of the release |
 
@@ -70,10 +70,12 @@ and do not follow `T3OS_HOME`.
   a C compiler
 - **Tools:** Git, GitHub CLI, ripgrep, fd, jq, tmux, ffmpeg, ImageMagick, SQLite,
   just, delta, lazygit, tig, hyperfine, cloc, tokei, yt-dlp, btop, ccusage
+- **For Arcane:** Docker with Compose and Buildx, rootless Podman, golangci-lint, air, git-cliff,
+  Depot CLI, and `gh stack` after the GitHub login
 - **Browsers:** Google Chrome, and Chromium for Playwright
 - **Remote access:** OpenSSH, Tailscale, TigerVNC
 
-It removes snap. Docker is not included. An agent can install it.
+It removes snap.
 
 ## Package layer
 
@@ -88,7 +90,7 @@ them already installed, so the PC gets them from the USB drive.
   and gets what is newer. A Git clone has no layer, and neither has a build that could
   not download it. Then `build.sh` puts only the newer kernel on the ISO, and the PC
   downloads the rest.
-- It has the packages from Ubuntu, the GitHub CLI and Tailscale. Chrome and the agents
+- It has the packages from Ubuntu, the GitHub CLI, Docker and Tailscale. Chrome and the agents
   come from their makers at the first start.
 - The package names are in `root/usr/local/lib/t3os/packages.sh`, for first boot and for
   the layer.
@@ -115,14 +117,14 @@ The installer uses one disk.
 | `/` | Ubuntu and `/tmp` | Up to 100 GiB, ext4 |
 | Swap | More room when memory is full | 32 GiB or the size of the RAM, whichever is larger, but at most an eighth of the disk. On a disk of 128 or 256 GB, the file `/swap.img` |
 | `/var/lib/t3` | `~/.t3/userdata` and `~/.t3/runtime` | A quarter of the rest, from 32 to 128 GiB, XFS |
-| `/home` | Projects, worktrees, caches and agent data | Everything else, XFS |
+| `/home` | Projects, worktrees, caches and agent data. In `/home/.containers`, the data of Docker and containerd | Everything else, XFS |
 
 - `/home` gets about 58 GB on a 128 GB disk, 102 GB on 256 GB, and 248 GB on 500 GB.
 - T3 Code's database has its own volume, so a full `/home` cannot stop it. With
   less than 64 GiB left after swap, it stays on `/home`.
 - Everything else is on one mount, because hard links do not work across mounts.
 - If `/home` cannot mount, the PC still starts, and SSH uses a copy of the home
-  folder on the root volume. The first login can then take 3 minutes.
+  folder on the root volume. The first login can then take 3 minutes. Docker stays off.
 - To put T3 Code's data on a second SSD, see the
   [playbook](../setup/PLAYBOOK.md#second-ssd-on-a-new-box).
 
@@ -275,7 +277,9 @@ The main files in `root/`:
 | File | Does |
 |---|---|
 | `usr/local/sbin/t3os-firstboot` | All steps of the first start. Each step leaves a stamp in `/var/lib/t3os`, so a retry skips finished steps. The dev tools install next to the agent screen and the agents. A blocked website does not stop the other steps |
-| `usr/local/lib/t3os/storage.sh` | Swap, T3 Code data and `/home` |
+| `usr/local/lib/t3os/storage.sh` | Swap, T3 Code data, `/home` and the data of Docker |
+| `usr/local/lib/t3os/trim-go-cache` | Keeps the Go build cache small, each hour from `t3os-go-cache.timer` |
+| `etc/docker/daemon.json` | Docker's networks, logs and the limit of its build cache |
 | `usr/local/lib/t3os/clock.py` | Corrects a wrong clock |
 | `usr/local/lib/t3os/packages.sh` | The names of the packages, for first boot and `layer.sh` |
 | `usr/local/lib/t3os/release` | Prints the version, such as `Alpha Release 0.0.1 (a9ff2c4)`, from the history |

@@ -7,7 +7,9 @@ import pwd
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -24,7 +26,23 @@ except ImportError:
 class FileTests(unittest.TestCase):
     def test_json_and_xml_parse(self):
         json.loads((ROOT / "etc/claude-code/managed-settings.json").read_text())
+        json.loads((ROOT / "etc/docker/daemon.json").read_text())
         ET.parse(ROOT / "etc/xdg/t3os/openbox-menu.xml")
+
+    @unittest.skipUnless(sys.platform == "linux", "needs GNU find")
+    def test_the_go_cache_loses_its_oldest_files_but_never_recent_ones(self):
+        hours = {"00/old": 30, "00/older": 40, "01/used": 5, "01/new": 1, "01/newest": 0}
+        for limit, left in ((5000, hours), (3000, ["01/used", "01/new", "01/newest"]), (0, ["01/new", "01/newest"])):
+            with self.subTest(limit=limit), tempfile.TemporaryDirectory() as tmp:
+                cache = Path(tmp, ".cache/go-build")
+                for name, age in hours.items():
+                    (cache / name).parent.mkdir(parents=True, exist_ok=True)
+                    (cache / name).write_bytes(b"x" * 1000)
+                    os.utime(cache / name, (time.time() - age * 3600,) * 2)
+                (cache / "trim.txt").write_text("0")  # Go's own file
+                subprocess.run([ROOT / "usr/local/lib/t3os/trim-go-cache", str(limit)], check=True,
+                               env={"PATH": os.environ["PATH"], "HOME": tmp})
+                self.assertEqual({str(f.relative_to(cache)) for f in cache.rglob("*") if f.is_file()}, {*left, "trim.txt"})
 
     @unittest.skipUnless(yaml, "needs PyYAML")
     def test_yaml_parses_and_every_placeholder_is_filled_in(self):
@@ -196,7 +214,7 @@ class FileTests(unittest.TestCase):
                 found = re.findall(r"github(?:usercontent)?\.com[/:](?:repos/)?([\w-]+)/t3os\b", path.read_text(errors="ignore"))
                 if found:
                     owners[str(name)] = set(found)
-        self.assertEqual({name: who for name, who in owners.items() if who != {"pingdotgg"}}, {})
+        self.assertEqual({name: who for name, who in owners.items() if who != {"kmendell"}}, {})
         for name in ("README.md", "bin/t3os-doctor", "stick/root/usr/local/bin/t3os"):
             self.assertIn(name, owners)
 

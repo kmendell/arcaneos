@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Keeps Go's build cache below 50 GB, or a quarter of its volume if that is less. Go deletes only
+# what nobody used for 5 days, and agents in many worktrees can write 150 GB in one day.
+#
+#   trim-go-cache [BYTES]
+#
+# The files that were not used for the longest time go first. Go renews the time of a used file at
+# most once an hour, so files of the last 2 hours always stay: a running build can need them.
+set -euo pipefail
+cache=$HOME/.cache/go-build
+[[ -d $cache ]] || exit 0
+max=${1:-$(df -B1 --output=size "$cache" | awk 'END { max = $1 / 4; printf "%.0f", max < 5e10 ? max : 5e10 }')}
+find "$cache" -ignore_readdir_race -mindepth 2 -type f -printf '%T@ %s %p\n' | sort -rn |
+  awk -v max="$max" -v recent="$(($(date +%s) - 7200))" '
+    { total += $2 }
+    total > max && $1 < recent { sub(/^[^ ]+ [^ ]+ /, ""); print }' |
+  xargs -rd '\n' rm -f

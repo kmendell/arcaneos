@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the Go build cache small each hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

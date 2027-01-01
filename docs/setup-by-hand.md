@@ -19,7 +19,7 @@ First install the tools that you need:
 Then get t3os:
 
 ```sh
-sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/pingdotgg/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
+sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
 cd ~/t3os
 ```
 
@@ -54,7 +54,6 @@ on this computer. Add lines for more:
 | `T3OS_TIMEZONE=Europe/Berlin` | Another time zone |
 | `WIFI_SSID="Home Network"` and `WIFI_PASS_FILE=~/.config/t3os/secrets/wifi` | Joins this Wi-Fi network |
 | `TS_AUTHKEY_FILE=~/.config/t3os/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
-| `T3OS_INSTALL_PING=0` | Turns off the [anonymous ping](security.md#what-t3os-sends) after the install. `DO_NOT_TRACK=1` works too |
 
 Make a Tailscale key that is **not** reusable. It works once, so nobody can use it
 again if you lose the stick.

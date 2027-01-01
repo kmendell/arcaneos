@@ -173,7 +173,7 @@ box 'chronyc waitsync 30 >/dev/null; chronyc -N sources
   fail "chrony got no time from Cloudflare"
 
 echo "== services"
-box 'systemctl --user is-active t3os-update-agents.timer t3code.service' || fail "a user service is not active"
+box 'systemctl --user is-active t3os-update-agents.timer t3os-go-cache.timer podman.socket t3code.service' || fail "a user service is not active"
 # From outside the box, through its firewall, as another device on the network.
 curl -fsS -m 10 --retry 5 --retry-all-errors "http://127.0.0.1:$t3_port/api/auth/session" | grep -o '"authenticated":false' ||
   fail "T3 Code does not accept other devices, or lets them in without a pairing code"
@@ -193,9 +193,18 @@ box 'set -e
 
 echo "== groups"
 # Agents get the groups of the user manager that runs T3 Code.
-box 'gid=$(getent group kvm | cut -d: -f3)
-  grep "^Groups:" /proc/$(systemctl --user show -p MainPID --value t3code.service)/status | grep -w "$gid"' ||
-  fail "T3 Code is not in the kvm group"
+box 'set -e; for group in kvm docker; do
+    gid=$(getent group $group | cut -d: -f3)
+    grep "^Groups:" /proc/$(systemctl --user show -p MainPID --value t3code.service)/status | grep -w "$gid"
+  done' || fail "T3 Code is not in the kvm and docker groups"
+
+echo "== containers"
+# The data must be on /home, because the root volume is small. An agent needs no sudo.
+box 'set -e
+  for d in docker containerd; do test "$(stat -c %d /var/lib/$d)" = "$(stat -c %d /home)"; done
+  docker network inspect bridge | grep "\"Subnet\": \"10\.200\."
+  for tool in docker podman; do $tool run --rm public.ecr.aws/docker/library/busybox:1.37 echo "$tool works"; done' ||
+  fail "containers do not work, or their data is on the root volume"
 
 echo "== stray import"
 # A Python script that lost its quotes over SSH runs ImageMagick's import. With

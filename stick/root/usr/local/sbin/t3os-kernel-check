@@ -34,7 +34,7 @@ if ((${#errors[@]})); then
     echo "ERROR: kernel $kernel has a problem on this machine."
     printf '  %s\n' "${errors[@]}"
     echo "  What to do: run t3os guide catches on this PC, also over SSH, or give an agent this link:"
-    echo "  https://github.com/pingdotgg/t3os#known-catches"
+    echo "  https://github.com/kmendell/t3os#known-catches"
   } >"$out"
   chmod 644 "$out"
   # agetty reads backslashes as escapes.

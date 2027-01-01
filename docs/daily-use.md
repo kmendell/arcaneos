@@ -11,7 +11,7 @@ start with `bin/` or `stick/` run on your own computer, in the `~/t3os` folder.
 - **SSH:** run `ssh t3os`, then `claude` or `codex`. Start `tmux` first if the work
   must go on after you close the connection.
 
-Keep projects in `~/Code` on the PC.
+Keep projects in `~/code` on the PC.
 
 To open a web server that an agent started, use the **Servers** list of the thread
 in T3 Code. Without T3 Code, run `ssh -L 3000:localhost:3000 t3os` and open
@@ -106,7 +106,7 @@ After a power cut the PC [may stay off](../README.md#the-pc-stays-off-after-a-po
 
 The PC shows it on its screen and at each SSH login: `t3os Alpha Release 0.0.1 (a9ff2c4)`.
 The part in brackets is the Git commit. To look it up, add it to
-`https://github.com/pingdotgg/t3os/commit/`.
+`https://github.com/kmendell/t3os/commit/`.
 
 ```sh
 ssh t3os cat /var/lib/t3os/history.jsonl
@@ -123,7 +123,6 @@ Your agents use it, and you can too: `ssh t3os t3os info`.
 |---|---|
 | `t3os info` | Version, updates and hardware of the PC, and if a newer release is out |
 | `t3os guide catches` | [Known catches](../README.md#known-catches) from the newest release. It also works offline |
-| `t3os feedback --help` | How to write a report about t3os. It is sent only after you say yes |
 | `t3os update` | What a newer release changes, and how an agent applies it |
 | `t3os doctor` | The check below, on the PC itself |
 

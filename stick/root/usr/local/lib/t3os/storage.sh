@@ -94,6 +94,14 @@ storage() {
       mount_storage "/var/lib/t3/$d" "$home/.t3/$d" none bind,x-systemd.requires=/var/lib/t3
     done
   fi
+
+  # Images, volumes and build caches do not fit on the root volume. docker.service.d and
+  # containerd.service.d wait for these mounts.
+  install -d -m 700 /home/.containers
+  for d in docker containerd; do
+    install -d -m 700 "/home/.containers/$d"
+    mount_storage "/home/.containers/$d" "/var/lib/$d" none bind,x-systemd.requires=/home
+  done
   systemctl daemon-reload
   swapon -a
 }

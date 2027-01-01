@@ -8,8 +8,6 @@
 #
 # Any other commit has no layer yet, so the job builds one with stick/layer.sh and
 # installs with it. A release does the same, and publishes the layer that passed here.
-# People wait for these, so they run on Blacksmith, which costs money. The nightly run stays
-# on GitHub's runner, which is free for a public repo.
 name: Install test
 run-name: Install test (${{ inputs.ref || github.event_name }})
 on:
@@ -34,7 +32,7 @@ concurrency:
   group: vm-install-${{ inputs.ref || 'newest-release' }}
 jobs:
   install:
-    runs-on: ${{ inputs.ref && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     outputs:
       layer_sha256: ${{ steps.layer.outputs.sha256 }}

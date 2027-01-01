@@ -108,6 +108,7 @@ in_root bash -euo pipefail <<'EOS'
 apt=(apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 "${apt[@]}" purge --auto-remove "${unwanted_packages[@]}"
 add_github_source
+add_docker_source
 "${apt[@]}" update
 # The installer has no network. For a PC with UEFI it takes GRUB from the ISO, because that
 # package cannot be installed next to the one for old BIOS PCs, which is here. So keep the
@@ -118,7 +119,7 @@ apt-mark hold "${grub[@]}"
 # openssh-server and wpasupplicant are for the installer. It would take them from the ISO, and
 # that openssh-server does not fit the newer openssh-client here.
 "${apt[@]}" install "${base_packages[@]}" "$kernel_package" "${screen_packages[@]}" "${electron_packages[@]}" \
-  "${rust_packages[@]}" "${browser_packages[@]}" openssh-server wpasupplicant
+  "${rust_packages[@]}" "${container_packages[@]}" "${browser_packages[@]}" openssh-server wpasupplicant
 curl -fsSL https://tailscale.com/install.sh | sh
 apt-mark unhold "${grub[@]}"
 # Also removes the 7.0 kernel of the ISO when there is a newer 7.0.
@@ -128,10 +129,10 @@ umount -R root
 
 # Leave out what apt and the package scripts made here. Where Ubuntu's layers have such a file,
 # theirs shows again. late.sh copies the files of root/. First boot adds the package sources of
-# GitHub and Tailscale with the keys of that day. With an old key here, apt would fail before.
+# GitHub, Docker and Tailscale with the keys of that day. With an old key here, apt would fail before.
 rm -rf --one-file-system upper/{root,var/lib/apt/lists,var/cache/apt} upper/boot/initrd.img-* \
   upper/etc/{machine-id,ssh/ssh_host_*} upper/usr/sbin/policy-rc.d \
-  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/tailscale.list}
+  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/docker.list,sources.list.d/tailscale.list}
 for file in "$here"/root/etc/apt/{sources.list.d,preferences.d}/*; do
   rm -f "upper/etc/apt/${file#"$here/root/etc/apt/"}"
 done

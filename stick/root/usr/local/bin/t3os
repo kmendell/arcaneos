@@ -42,8 +42,8 @@ from pathlib import Path
 from typing import Callable, List, NamedTuple, Optional, Tuple
 from urllib.parse import urlencode
 
-GITHUB = "https://github.com/pingdotgg/t3os/releases"
-INGEST = "https://ingest.t3.codes/v2/events"
+GITHUB = "https://github.com/kmendell/t3os/releases"
+INGEST = ""  # the server of t3os takes reports about t3os, not about arcaneOS
 # For tests. Every output that used one of them says so.
 RELEASES = os.environ.get("T3OS_RELEASES_URL", GITHUB).rstrip("/")
 INTAKE = os.environ.get("T3OS_FEEDBACK_URL", INGEST)
@@ -461,6 +461,8 @@ def issue_link(report: dict) -> str:
 
 
 def feedback(args: argparse.Namespace) -> None:
+    if not INTAKE:
+        raise Stop(f"arcaneOS sends no reports. Tell your user about the problem. They can open an issue: {REPO}/issues")
     if args.action == "list":
         for draft in read_drafts():
             print(f"{'Sent ' + draft['sent'] if draft.get('sent') else 'NOT SENT'}\n{block(draft['id'], draft['report'])}\n")

@@ -187,6 +187,36 @@ if ! have pnpm; then
   run_installer https://get.pnpm.io/install.sh env SHELL="${SHELL:-/bin/bash}" ENV="$HOME/.bashrc" sh -
 fi
 
+if ! have golangci-lint; then
+  log "Installing golangci-lint"
+  v="$(latest_tag golangci/golangci-lint)" &&
+    install_tarball golangci-lint \
+      "https://github.com/golangci/golangci-lint/releases/download/${v}/golangci-lint-${v#v}-linux-amd64.tar.gz" \
+      "golangci-lint-${v#v}-linux-amd64/golangci-lint"
+fi
+
+if ! have air; then
+  log "Installing air"
+  v="$(latest_tag air-verse/air)" &&
+    install_file air "https://github.com/air-verse/air/releases/download/${v}/air_${v#v}_linux_amd64"
+fi
+
+if ! have git-cliff; then
+  log "Installing git-cliff"
+  v="$(latest_tag orhun/git-cliff)" &&
+    install_tarball git-cliff \
+      "https://github.com/orhun/git-cliff/releases/download/${v}/git-cliff-${v#v}-x86_64-unknown-linux-musl.tar.gz" \
+      "git-cliff-${v#v}/git-cliff"
+fi
+
+if ! have depot; then
+  log "Installing the Depot CLI"
+  v="$(latest_tag depot/cli)" &&
+    install_tarball depot \
+      "https://github.com/depot/cli/releases/download/${v}/depot_${v#v}_linux_amd64.tar.gz" \
+      "bin/depot"
+fi
+
 if ! have opencode; then
   log "Installing OpenCode"
   run_installer https://opencode.ai/install bash
@@ -218,7 +248,7 @@ fi
 
 log "Verifying"
 failures=0
-for tool in git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go bun vp pnpm opencode ccusage; do
+for tool in git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go bun vp pnpm golangci-lint air git-cliff depot opencode ccusage; do
   if have "$tool"; then
     printf '  ok   %s\n' "$tool"
   else

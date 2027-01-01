@@ -29,6 +29,11 @@ screen_packages=(tigervnc-standalone-server tigervnc-tools tigervnc-viewer openb
 electron_packages=(libsecret-1-dev pkg-config)
 rust_packages=(cargo rustc)
 
+# Docker from Docker, because Ubuntu's is older, and rootless Podman from Ubuntu. envsubst
+# (gettext-base) is for Arcane's image builds.
+container_packages=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  podman passt slirp4netns uidmap dbus-user-session gettext-base)
+
 # What Chrome and Playwright's Chromium need from Ubuntu. Only the layer uses this list.
 # First boot asks the browsers themselves, so a missing name costs only a download.
 browser_packages=(ca-certificates fonts-liberation libcurl4t64 libgtk-3-0t64 libvulkan1 xdg-utils
@@ -38,15 +43,26 @@ browser_packages=(ca-certificates fonts-liberation libcurl4t64 libgtk-3-0t64 lib
   libfontconfig1 libfreetype6 xfonts-cyrillic xfonts-scalable fonts-ipafont-gothic fonts-wqy-zenhei
   fonts-tlwg-loma-otf fonts-freefont-ttf)
 
+# add_source <name> <key file> <key URL> <source>
+add_source() {
+  local key=/etc/apt/keyrings/$2
+  install -d -m 755 /etc/apt/keyrings
+  # First boot can run this again. Half a download, or an empty one, must not replace a good key.
+  if curl -fsSL -o "$key.new" "$3" && [[ -s $key.new ]]; then
+    mv "$key.new" "$key"
+    echo "deb [signed-by=$key] $4" >"/etc/apt/sources.list.d/$1.list"
+  fi
+  rm -f "$key.new"
+}
+
 # GitHub CLI from GitHub's own repo. Ubuntu's gh lags behind, but it will do on a
 # network that blocks GitHub's.
 add_github_source() {
-  local key=/etc/apt/keyrings/githubcli-archive-keyring.gpg
-  install -d -m 755 /etc/apt/keyrings
-  # First boot can run this again. Half a download, or an empty one, must not replace a good key.
-  if curl -fsSL -o "$key.new" https://cli.github.com/packages/githubcli-archive-keyring.gpg && [[ -s $key.new ]]; then
-    mv "$key.new" "$key"
-    echo "deb [signed-by=$key] https://cli.github.com/packages stable main" >/etc/apt/sources.list.d/github-cli.list
-  fi
-  rm -f "$key.new"
+  add_source github-cli githubcli-archive-keyring.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    "https://cli.github.com/packages stable main"
+}
+
+add_docker_source() {
+  add_source docker docker.asc https://download.docker.com/linux/ubuntu/gpg \
+    "https://download.docker.com/linux/ubuntu resolute stable"
 }

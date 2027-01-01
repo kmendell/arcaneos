@@ -1,5 +1,12 @@
 <img src="docs/header.svg" alt="t3os" width="100%">
 
+> [!NOTE]
+> This is **arcaneOS**, a fork of [t3os](https://t3os.dev) for agents that work on
+> [Arcane](https://github.com/getarcaneapp/arcane). Read [what it changes](#what-arcaneos-changes).
+> It has no release yet, so the download command under [Start](#start) does not work. Use
+> `git clone https://github.com/kmendell/t3os ~/t3os`, and let your agent follow
+> `~/t3os/setup/PLAYBOOK.md`.
+
 > [!WARNING]
 > This is an early alpha release. Use with caution. I'm sorry in advance for all the issues 🙃
 
@@ -50,7 +57,7 @@ Codex. Paste this:
 
 ```text
 Set up t3os for me. Run this command, then follow ~/t3os/setup/PLAYBOOK.md:
-sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/pingdotgg/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
+sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
 If ~/t3os already exists, use that folder.
 ```
 
@@ -78,11 +85,22 @@ has the longer story.
 - **It lets you in over SSH, with your key only.** A firewall refuses other new
   connections from the internet. Your own network can open what an agent starts. The
   disk is not encrypted. Read [Security](docs/security.md).
-- **It counts itself once.** After the install, the PC sends us one anonymous "install
-  completed" ping. [See all of it, or turn it off](docs/security.md#what-t3os-sends).
+- **It sends no reports about itself.** [See what it does ask for](docs/security.md#what-t3os-sends).
 
 It installs normal Ubuntu 26.04 Server with Claude Code, Codex, [T3 Code](https://t3.codes)
 and the settings that agents need. It is not a new Linux distribution.
+
+## What arcaneOS changes
+
+- **Docker and rootless Podman** are there from the start. Their data is on `/home`, because
+  the root volume is small.
+- **Arcane's dev tools:** golangci-lint, air, git-cliff, the Depot CLI and `gh stack`.
+- **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
+- **The agents' notes** say how several agents can work on Arcane at the same time.
+- **Updates come from this fork.** The install ping and `t3os feedback` are off, because they
+  go to the t3os team.
+
+Commands, folders and files keep the name `t3os`, so that changes from t3os merge easily.
 
 ## What you need
 
@@ -99,7 +117,8 @@ No spare PC yet? [Try it in a virtual machine](docs/setup-by-hand.md#try-it-in-a
 
 ## Status and limits
 
-**This is Alpha Release 0.0.9.** It is early, and things will break.
+**This is Arcane Release 0.0.9,** from t3os 0.0.9. It is early, and things will break. Nobody has
+installed arcaneOS on a PC or in a virtual machine yet. The rest of this section is about t3os.
 
 Checked on 2026-12-26.
 
@@ -137,14 +156,10 @@ before you choose a PC.
 
 ## Help
 
-Open an [issue](https://github.com/pingdotgg/t3os/issues). Say which PC you have and
+Open an [issue](https://github.com/kmendell/t3os/issues). Say which PC you have and
 what its screen shows. In `~/t3os` on your own computer, run
 `bin/t3os-doctor --share t3os` and add what it prints. It hides names and addresses.
 Report security problems [in private](SECURITY.md).
-
-An agent on the PC can also write the report: ask it to "report this to t3os". It
-shows you the text, and sends it to us [in private](docs/security.md#what-t3os-sends)
-when you say yes. We cannot answer those.
 
 ## Known catches
 
@@ -367,7 +382,7 @@ We tested this only with Ubuntu's package lists, not on a PC with an NVIDIA card
 ## License
 
 [MIT](LICENSE). t3os is a set of scripts. Your computer builds the installer from
-Ubuntu and a file of packages from Ubuntu, GitHub and Tailscale, which comes with each
+Ubuntu and a file of packages from Ubuntu, GitHub, Docker and Tailscale, which comes with each
 release. Your PC downloads Claude Code, Codex, Chrome and the other tools from
 their makers. Their terms apply to you. Ubuntu is a trademark of Canonical. t3os is
 not made or endorsed by Canonical, Anthropic, OpenAI, Google or Tailscale.

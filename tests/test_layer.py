@@ -77,7 +77,7 @@ class LayerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"{self.file} is ready", result.stdout)
         self.assertEqual(self.file.read_bytes(), LAYER)
-        self.assertEqual(self.urls(), ["https://github.com/pingdotgg/t3os/releases/download/v1.2.3/t3os-packages.squashfs"])
+        self.assertEqual(self.urls(), ["https://github.com/kmendell/t3os/releases/download/v1.2.3/t3os-packages.squashfs"])
 
     def test_a_wrong_file_stops_the_build(self):
         self.release()

@@ -17,13 +17,13 @@ Things we are explicitly NOT interested in (and we will close):
 
 In case we haven't made this clear: The reason to contribute is fixing bugs. If you want
 anything from the list above, ask first in
-[Ideas discussions](https://github.com/pingdotgg/t3os/discussions/categories/ideas). You are
+[Ideas discussions](https://github.com/kmendell/t3os/discussions/categories/ideas). You are
 free to fork.
 
 ## The best way to help
 
 **Bug reports are the best help.** Use the
-[issue form](https://github.com/pingdotgg/t3os/issues/new/choose), and say which PC you have.
+[issue form](https://github.com/kmendell/t3os/issues/new/choose), and say which PC you have.
 If we ask for more information and get no reply in 7 days, the issue is closed.
 
 An agent on the PC can also send `t3os feedback`. That is private and anonymous, so we cannot
@@ -115,4 +115,4 @@ T3OS_LAYER=$PWD/stick/.cache/t3os-packages.squashfs tests/vm-install.sh
 
 The Release workflow builds the layer in the same way, tests it, and publishes that file.
 
-`main` can be broken. People install the [newest release](https://github.com/pingdotgg/t3os/releases/latest).
+`main` can be broken. People install the [newest release](https://github.com/kmendell/t3os/releases/latest).

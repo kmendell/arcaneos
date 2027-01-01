@@ -1,0 +1,12 @@
+{
+  "log-driver": "local",
+  "default-address-pools": [{ "base": "10.200.0.0/16", "size": 24 }],
+  "builder": {
+    "gc": {
+      "enabled": true,
+      "defaultReservedSpace": "5GB",
+      "defaultMaxUsedSpace": "30GB",
+      "defaultMinFreeSpace": "20GB"
+    }
+  }
+}

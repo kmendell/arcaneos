@@ -149,6 +149,17 @@ prepare_user() {
   until [[ -d /run/user/$(id -u "$user") ]]; do sleep 1; done
 }
 
+# Docker and rootless Podman. With the package layer, Docker is there already, but its service
+# waits until storage is done, so start it here. T3 Code gets the docker group at the restart.
+containers() {
+  add_docker_source
+  "${apt[@]}" update
+  "${apt[@]}" install "${container_packages[@]}"
+  usermod -aG docker "$user"
+  systemctl start docker
+  as_user 'systemctl --user enable --now podman.socket'
+}
+
 # Each of these is its own step, so a retry does not download the others again.
 # claude.ai/install.sh redirects here. claude.ai blocks some datacenter IPs.
 claude() { as_user 'curl -fsSL https://downloads.claude.ai/claude-code-releases/bootstrap.sh | bash -s latest'; }
@@ -157,7 +168,7 @@ codex() { as_user 'curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_I
 
 # The T3 Code server, as a user service.
 t3code() {
-  as_user 'systemctl --user daemon-reload && systemctl --user enable --now t3os-update-agents.timer'
+  as_user 'systemctl --user daemon-reload && systemctl --user enable --now t3os-update-agents.timer t3os-go-cache.timer'
   as_user "curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL=$T3CODE_CHANNEL sh"
   # Sleep is already masked on stick installs. A headless session cannot
   # acquire logind's inhibitor. Preserve settings on a retry.
@@ -255,6 +266,7 @@ try_step tailscale_join "installing Tailscale"
 step packages "installing packages (do not turn the PC off)"
 current=prepare_user
 prepare_user
+try_step containers "installing Docker and Podman"
 # The agent screen and the dev tools take the longest, so the dev tools install next to the
 # other steps. Only two at a time: the Codex installer stops a download after 5 minutes,
 # and a slow line must not reach that. The login screen shows the other steps, and then the
