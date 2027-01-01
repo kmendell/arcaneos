@@ -184,42 +184,6 @@ PATH=/nonexistent
 
 
 class NetworkTests(unittest.TestCase):
-    def test_bad_wifi_never_reaches_netplan_at_boot(self):
-        script = (STICK / "root/usr/local/sbin/t3os-wifi").read_text()
-        script = script.replace("/sys/class/", "./").replace("/etc/t3os/", "./")
-        script = script.replace("file=/etc/netplan/", "file=./")
-        mocks = r"""
-udevadm() { :; }
-netplan() {
-    echo "$1"
-    if [ "$1" = generate ]; then
-        [ "$2" = --root-dir ] && grep -q 'long enough' "$3/etc/netplan/61-t3os-wifi.yaml"
-    elif [ "$1" = apply ]; then
-        # Netplan requests 0640 for root:systemd-network files, subject to the caller's umask.
-        python3 -c 'import os; os.close(os.open("lan.network", os.O_CREAT | os.O_WRONLY, 0o640))'
-    fi
-}
-"""
-        with tempfile.TemporaryDirectory() as tmp:
-            def boot(password, success=True):
-                Path(tmp, "wifi.yaml").write_text(
-                    f'      access-points:\n        "Home":\n          password: "{password}"\n')
-                result = subprocess.run(["sh", "-c", mocks + script], cwd=tmp, capture_output=True, text=True)
-                self.assertEqual(result.returncode == 0, success, result.stderr)
-                return result.stdout.splitlines()
-
-            Path(tmp, "net/wlan0").mkdir(parents=True)
-            live = Path(tmp, "61-t3os-wifi.yaml")
-            self.assertEqual(boot("short77", False), ["generate"])
-            self.assertFalse(live.exists())
-            self.assertEqual(boot("long enough"), ["generate", "apply"])
-            self.assertEqual(live.stat().st_mode & 0o777, 0o600)
-            self.assertEqual(Path(tmp, "lan.network").stat().st_mode & 0o777, 0o640)
-            good = live.read_text()
-            self.assertEqual(boot("long enough"), [])
-            self.assertEqual(boot("short77", False), ["generate"])
-            self.assertEqual(live.read_text(), good)
-
     def test_filtered_ping_and_prolonged_outage(self):
         script = (STICK / "root/usr/local/sbin/net-watchdog").read_text()
         script = script.replace("/run/net-watchdog.count", "count")
@@ -265,26 +229,6 @@ systemctl() { [ "$1" = -q ] || echo "$*"; }
         with tempfile.TemporaryDirectory() as tmp:
             out = subprocess.check_output(["sh", "-c", mocks + script], cwd=tmp, text=True, timeout=10)
         self.assertEqual(out, "restart tailscaled\n")
-
-    def test_wifi_that_is_soft_blocked_gets_unblocked_at_every_boot(self):
-        script = (STICK / "root/usr/local/sbin/t3os-wifi").read_text()
-        for path in ("/sys/class", "/etc/t3os", "file=/etc"):
-            script = script.replace(path, path.replace("/", "./", 1))
-        with tempfile.TemporaryDirectory() as tmp:
-            for folder in ("sys/class/net/wlp2s0", "etc/t3os", "etc/netplan"):
-                Path(tmp, folder).mkdir(parents=True)
-            Path(tmp, "etc/t3os/wifi.yaml").write_text("      access-points: {}\n")
-            radios = {"rfkill0": "wlan", "rfkill1": "wlan", "rfkill2": "bluetooth"}
-            for applied in ("generate\napply\n", ""):  # the second boot changes no file
-                for radio, kind in radios.items():
-                    folder = Path(tmp, "sys/class/rfkill", radio)
-                    folder.mkdir(parents=True, exist_ok=True)
-                    (folder / "type").write_text(kind + "\n")
-                    (folder / "soft").write_text("1\n")
-                out = subprocess.check_output(["sh", "-c", 'udevadm() { :; }\nnetplan() { echo "$1"; }\n' + script], cwd=tmp, text=True)
-                self.assertEqual(out, applied)
-                soft = [Path(tmp, "sys/class/rfkill", radio, "soft").read_text().strip() for radio in radios]
-                self.assertEqual(soft, ["0", "0", "1"])
 
 
 class HardwareWatchdogTests(unittest.TestCase):
@@ -333,7 +277,7 @@ class ConfigTests(unittest.TestCase):
         # Stop before fetching or preparing the ISO.
         script, stop, _ = (STICK / "build.sh").read_text().partition("\nfetch_iso\n")
         self.assertTrue(stop)
-        script += '\nprintf "%s\\n" "$WIFI_SSID" "$user" "$T3OS_NAME"'
+        script += '\nprintf "%s\\n" "$EXTRA_CMDLINE" "$user" "$T3OS_NAME"'
         name = """Joe's "PC" #1"""
         with tempfile.TemporaryDirectory() as tmp:
             # With `bash -c`, the script takes the current folder for stick/.
@@ -343,7 +287,7 @@ class ConfigTests(unittest.TestCase):
             stick = Path(tmp, "stick")
             stick.mkdir()
             Path(stick, "build.env").write_text(
-                'WIFI_SSID="Café $5 $(touch executed)"\nT3OS_USER=other\n'
+                'EXTRA_CMDLINE="Café $5 $(touch executed)"\nT3OS_USER=other\n'
                 f'T3OS_NAME={shlex.quote(name)} # comment')
             result = subprocess.check_output(
                 ["bash", "-c", script], cwd=stick, text=True,
@@ -354,7 +298,7 @@ class ConfigTests(unittest.TestCase):
 
             script = script.rpartition("\n")[0] + '\necho "${!1:-},${!2:-}"'
             pairs = (("SSH_KEYS_FILE", "GITHUB_USER"), ("T3OS_HOSTNAME", "T3OS_HOSTNAME_PREFIX"),
-                     ("WIFI_PASS_FILE", "WIFI_PASS"), ("TS_AUTHKEY_FILE", "TS_AUTHKEY"))
+                     ("TS_AUTHKEY_FILE", "TS_AUTHKEY"))
             for key, other in (*pairs, *(pair[::-1] for pair in pairs)):
                 value, winner = ("/dev/null" if name.endswith("_FILE") else "example" for name in (key, other))
                 Path(stick, "build.env").write_text(f"{key}={value}\n")
@@ -366,18 +310,6 @@ class ConfigTests(unittest.TestCase):
                                  "T3OS_TIMEZONE": "UTC", **env})
                         self.assertEqual(result.strip(), expected)
 
-
-    def test_no_wifi_name_is_longer_than_32_bytes(self):
-        code = (STICK / "build.sh").read_text().split("wifi.yaml\" <<'PY'\n")[1].split("\nPY\n")[0]
-
-        def names(ssid):
-            result = subprocess.run(["bash", "-c", 'python3 -c "$0" "$1" 3<<<password', code, ssid],
-                                    text=True, capture_output=True)
-            return re.findall(r'^        "(.*)":$', result.stdout, re.M)
-
-        self.assertEqual(names("Sam's Wi-Fi"), ["Sam's Wi-Fi", "Sam’s Wi-Fi"])
-        self.assertEqual(names("Grandma and Grandpa's House 2.4G"), ["Grandma and Grandpa's House 2.4G"])
-        self.assertEqual(names("x" * 33), [])
 
 
 class SecretTests(unittest.TestCase):

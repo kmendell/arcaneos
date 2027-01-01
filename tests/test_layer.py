@@ -206,17 +206,6 @@ class LayerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("does not have the layers", result.stderr)
 
-    def test_wifi_password_uses_yaml_compatible_unicode(self):
-        password = self.tmp / "password"
-        # Netplan rejects surrogate pairs and folds a literal U+0085 into a space.
-        for value, quoted in (("example🦊home", "example🦊home"), ("line\u0085break", r"line\u0085break")):
-            with self.subTest(value=value):
-                password.write_text(value + "\n")
-                result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), WIFI_SSID="Home", WIFI_PASS_FILE=str(password))
-                self.assertEqual(result.returncode, 0, result.stderr)
-                wifi = (self.cache / "stage/t3os/wifi.yaml").read_text()
-                self.assertIn(f'password: "{quoted}"', wifi)
-
     def test_a_turkish_computer_can_build(self):
         # In this locale of glibc, [a-z] does not match an i. macOS does not have the files to make it.
         env = {"LC_ALL": "tr_TR.UTF-8", "LOCPATH": str(self.tmp)}
@@ -230,19 +219,13 @@ class LayerTests(unittest.TestCase):
                             T3OS_HOSTNAME="izmir", T3OS_TIMEZONE="Europe/Istanbul", T3OS_NAME="İpek")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Europe/Istanbul", (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8"))
-        result = subprocess.run(["bash", str(STICK / "secret.sh"), "wifi"], input="example\n", text=True, capture_output=True,
+        result = subprocess.run(["bash", str(STICK / "secret.sh"), "tailscale"], input="example\n", text=True, capture_output=True,
                                 env={**os.environ, **env, "T3OS_HOME": str(self.tmp / "keys")})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.tmp / "keys/secrets/wifi").read_text(), "example")
+        self.assertEqual((self.tmp / "keys/secrets/tailscale").read_text(), "example")
 
     def test_settings_that_the_pc_would_refuse_stop_the_build(self):
         layer = {"T3OS_LAYER": str(self.tmp / "id.pub")}
-        for password, good in (("1234567", False), ("12345678", True), ("éééé", True), ("a" * 63, True),
-                               ("a" * 64, True), ("z" * 64, False), ("a" * 65, False)):
-            with self.subTest(password=password):
-                result = self.build(**layer, WIFI_SSID="Home", WIFI_PASS=password)
-                self.assertEqual(result.returncode == 0, good, result.stderr)
-                self.assertEqual("Wi-Fi password must have" in result.stderr, not good)
         # Ubuntu's installer has no old names. macOS still uses some.
         for zone, name in (("Asia/Calcutta", "Asia/Kolkata"), ("Europe/Amsterdam", "Europe/Amsterdam"), ("UTC", "Etc/UTC")):
             with self.subTest(zone=zone):
@@ -281,14 +264,13 @@ class LayerTests(unittest.TestCase):
 
     def test_names_survive_a_computer_without_utf8(self):
         config = self.tmp / "build.env"
-        config.write_text('T3OS_NAME="Zoë 🎉"\nWIFI_SSID="Zoë\'s iPhone"\nWIFI_PASS="correct horse"\n', encoding="utf-8")
+        config.write_text('T3OS_NAME="Zoë 🎉"\n', encoding="utf-8")
         # The second one stands in for a computer with a Latin-1 locale.
         for env in ({"PYTHONIOENCODING": "latin-1"}, {"LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}):
             with self.subTest(env=env):
                 result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_CONFIG=str(config), **env)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                for file, text in (("autoinstall.yaml", 'realname: "Zoë 🎉"'), ("t3os/wifi.yaml", '"Zoë’s iPhone":')):
-                    self.assertIn(text, (self.cache / "stage" / file).read_text(encoding="utf-8"))
+                self.assertIn('realname: "Zoë 🎉"', (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8"))
 
     def test_says_which_ssh_keys_it_skips(self):
         keys = self.tmp / "keys"

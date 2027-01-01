@@ -5,17 +5,17 @@
 # kdump holds 512 MB of RAM for crash dumps that nobody reads.
 unwanted_packages=(snapd kdump-tools)
 
-# Common dev tools, avahi for <name>.local, and iw for the Wi-Fi power-saving hook.
+# Common dev tools, and avahi for <name>.local.
 # ffmpeg from here skips a GitHub binary download in install-linux-user.sh, which has
 # failed before.
 base_packages=(git gh git-lfs curl wget jq ripgrep fd-find tmux btop
   build-essential python3 python3-venv python3-pip unzip bc file bsdextrautils
   dnsutils time xvfb xauth hyperfine imagemagick sqlite3 golang-go avahi-daemon
-  iw python-is-python3 python3-pil ffmpeg)
+  python-is-python3 python3-pil ffmpeg)
 
 # The newest Canonical-signed kernel for 26.04 (Secure Boot keeps working).
 # t3os-kernel.sources takes it from 26.10 (Linux 7.3), so the bundled kernel
-# and drivers such as the MT7902 Wi-Fi get updates. Image only: the
+# and its drivers get updates. Image only: the
 # linux-generic metapackage wants 26.10 headers, which the pin keeps out.
 kernel_package=linux-image-generic-hwe-26.04-edge
 

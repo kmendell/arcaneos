@@ -1,6 +1,6 @@
 #!/bin/bash
 # Says so when the running kernel is broken on this machine: it crashed before,
-# or it has no working driver for a network card. t3os-kernel-check.service
+# or it has no working driver for an Ethernet card. t3os-kernel-check.service
 # runs it at boot. The error shows on the console, which needs no network, at
 # SSH login, and in t3os-doctor. It never changes the kernel. A crash error goes
 # away when the box runs another kernel.
@@ -21,7 +21,7 @@ while IFS= read -r log; do
 done < <(find "$root/var/lib/systemd/pstore" -name dmesg.txt 2>/dev/null | sort -r)
 
 for dev in "$root"/sys/bus/pci/devices/*; do
-  [[ $(cat "$dev/class" 2>/dev/null) == 0x02* && ! -e $dev/driver ]] || continue
+  [[ $(cat "$dev/class" 2>/dev/null) == 0x0200* && ! -e $dev/driver ]] || continue
   name=$(lspci -s "${dev##*/}" 2>/dev/null | cut -d' ' -f2- | cut -c1-70)
   errors+=("No working driver for ${name:-network card ${dev##*/}}")
 done

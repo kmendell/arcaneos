@@ -13,7 +13,7 @@
 # test machine without the clone: `git archive --prefix=t3os/ HEAD`. For the files
 # of a release: unpack its t3os.tar.gz and copy tests/ into it.
 #
-# The ISO never gets Wi-Fi, Tailscale or account credentials: build.sh runs
+# The ISO never gets Tailscale or account credentials: build.sh runs
 # with a clean environment.
 #   RTC_OFFSET       hardware clock error (default "+400 days", so TLS
 #                    certificates look expired. Try "+7 hours" too)
@@ -243,7 +243,7 @@ PY
 echo "== t3os command"
 box 't3os info && t3os update --notice && test -s ~/.cache/t3os/notice.json' || fail "t3os info or the notice does not work"
 # Port 9 has no server, so this is a PC without GitHub.
-box 'T3OS_RELEASES_URL=http://127.0.0.1:9 t3os guide catches' | grep MT7925 >/dev/null || fail "no guide without a network"
+box 'T3OS_RELEASES_URL=http://127.0.0.1:9 t3os guide catches' | grep NVIDIA >/dev/null || fail "no guide without a network"
 box 't3os feedback bug --area other --expected "a draft" --actual "on $(hostname) in $HOME/x" | tee /dev/stderr | grep -q "Nothing was sent" &&
   ! grep -rqE "t3os-vm|/home/tester" ~/.local/state/t3os/feedback' || fail "t3os feedback does not make a masked draft"
 

@@ -11,7 +11,7 @@ Please do not open a public issue for it. Only the newest release gets fixes.
 - VNC listens on the box itself and on your tailnet, not on your network.
 - A new connection from the internet reaches only SSH and Tailscale, until you open
   another port.
-- The Wi-Fi password, the Tailscale key and the SSH host key stay on your
+- The Tailscale key and the SSH host key stay on your
   computer, your USB drive and your box.
 
 [docs/security.md](docs/security.md) has the details. A way around one of these is

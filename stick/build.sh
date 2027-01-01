@@ -21,8 +21,6 @@
 #   T3CODE_CHANNEL                stable (default), nightly, or preview
 #   T3OS_INSTALL_PING             1: the box counts itself for the t3os team after the
 #                                 install (docs/security.md). Off by default in arcaneOS.
-#   WIFI_SSID, WIFI_PASS_FILE     Wi-Fi. WIFI_PASS also works, but keep
-#                                 secrets out of command lines.
 #   TS_AUTHKEY_FILE, TS_TAGS      Tailscale: an auth key (tskey-auth-...) or an
 #                                 OAuth client secret (tskey-client-..., needs
 #                                 TS_TAGS, default tag:box). TS_AUTHKEY works too.
@@ -37,8 +35,8 @@
 #                                 release downloads its own. A file name uses that file instead,
 #                                 and `none` builds without one.
 #
-# Output: stick/.cache/t3os-<version>-<commit>.iso. It holds the Wi-Fi password,
-# the Tailscale key, the console password hash, and the SSH host key, so keep the stick
+# Output: stick/.cache/t3os-<version>-<commit>.iso. It holds the
+# Tailscale key, the console password hash, and the SSH host key, so keep the stick
 # private. .cache/ stays out of git.
 # EXTRA_CMDLINE adds kernel flags, for example console=ttyS0 for a VM test.
 # Needs xorriso, curl, ssh-keygen, and python3. Works on macOS and Linux.
@@ -154,18 +152,18 @@ fetch_layer() {
   layer=$(resolve "$file")
 }
 if [[ -n ${T3OS_CONFIG:-} ]]; then
-  # Parse quotes without running shell commands or expanding $ in SSIDs and hashes.
+  # Parse quotes without running shell commands or expanding $ in names and hashes.
   config=$(python3 - "$T3OS_CONFIG" <<'PY'
 import os, shlex, sys
 allowed = {
     "GITHUB_USER", "SSH_KEYS_FILE", "T3OS_USER", "T3OS_NAME", "T3OS_HOSTNAME",
     "T3OS_HOSTNAME_PREFIX", "T3OS_TIMEZONE", "T3OS_PASSWORD_HASH", "T3CODE_CHANNEL",
-    "WIFI_SSID", "WIFI_PASS_FILE", "WIFI_PASS", "TS_AUTHKEY_FILE", "TS_AUTHKEY",
+    "TS_AUTHKEY_FILE", "TS_AUTHKEY",
     "TS_TAGS", "T3OS_HOME", "EXTRA_CMDLINE", "T3OS_INSTALL_PING", "DO_NOT_TRACK", "T3OS_LAYER",
 }
 # Two ways to give the same setting: one in the environment also wins over the other in the file.
 pairs = [("SSH_KEYS_FILE", "GITHUB_USER"), ("T3OS_HOSTNAME", "T3OS_HOSTNAME_PREFIX"),
-         ("WIFI_PASS_FILE", "WIFI_PASS"), ("TS_AUTHKEY_FILE", "TS_AUTHKEY")]
+         ("TS_AUTHKEY_FILE", "TS_AUTHKEY")]
 other = {a: b for pair in pairs for a, b in (pair, pair[::-1])}
 with open(sys.argv[1]) as f:
     for line_no, line in enumerate(f, 1):
@@ -241,13 +239,6 @@ if [[ -r $tz/zone.tab && -r $tz/tzdata.zi ]]; then
     $1 == "L" && $3 == z { print $2; exit }' $tz/zone.tab $tz/tzdata.zi)
   [[ -n $known ]] || fail "there is no time zone '$zone'. Set T3OS_TIMEZONE to a name such as America/New_York"
   zone=$known
-fi
-[[ -z ${WIFI_PASS_FILE:-} ]] || WIFI_PASS=$(cat "$WIFI_PASS_FILE")
-# The rule of netplan. With any other password, it refuses all network settings on the PC,
-# also those for Ethernet.
-if [[ -n ${WIFI_SSID:-} && -n ${WIFI_PASS:-} && ! $WIFI_PASS =~ ^[0-9A-Fa-f]{64}$ ]]; then
-  bytes=$(printf %s "$WIFI_PASS" | wc -c)
-  ((bytes >= 8 && bytes <= 63)) || fail "the Wi-Fi password must have 8 to 63 characters"
 fi
 [[ -z ${TS_AUTHKEY_FILE:-} ]] || TS_AUTHKEY=$(tr -d '[:space:]' <"$TS_AUTHKEY_FILE")
 
@@ -325,7 +316,7 @@ import json, sys
 path, user, name, zone, hash = sys.argv[1:]
 text = open(path).read()
 # The installer's YAML parser breaks an emoji that is written as two JSON escapes, so
-# escape only what YAML rejects or reads as a space, as for the Wi-Fi names below.
+# escape only what YAML rejects or reads as a space.
 escapes = {n: f"\\u{n:04x}" for n in (*range(0x7f, 0xa0), 0xfffe, 0xffff)}
 realname = json.dumps(name, ensure_ascii=False).translate(escapes)
 for k, v in {"@USER@": json.dumps(user), "@NAME@": realname, "@TIMEZONE@": zone, "@PASSWORD_HASH@": json.dumps(hash)}.items():
@@ -333,30 +324,6 @@ for k, v in {"@USER@": json.dumps(user), "@NAME@": realname, "@TIMEZONE@": zone,
 print(text, end="")
 PY
 
-if [[ -n ${WIFI_SSID:-} ]]; then
-  # Apple devices type ’ for ', and routers keep it, so list both spellings.
-  python3 - "$WIFI_SSID" 3<<<"${WIFI_PASS:?WIFI_PASS_FILE is required with WIFI_SSID}" \
-    >"$stage/t3os/wifi.yaml" <<'PY'
-import json, sys
-ssid, password = sys.argv[1], open(3).read().rstrip("\n")
-names = dict.fromkeys([ssid, ssid.replace("'", "’"), ssid.replace("’", "'")])
-# A name has at most 32 bytes, and ’ takes three. One name that is too long would
-# make the PC refuse all of its Wi-Fi settings.
-names = [name for name in names if len(name.encode()) <= 32] or sys.exit("build: WIFI_SSID is longer than 32 bytes")
-
-# Netplan rejects JSON surrogate pairs. Keep UTF-8 except where YAML rejects a
-# character or reads it as a space. t3os feedback also reads these strings as JSON.
-escapes = {n: f"\\u{n:04x}" for n in (*range(0x7f, 0xa0), 0xfffe, 0xffff)}
-
-def quote(value):
-    return json.dumps(value, ensure_ascii=False).translate(escapes)
-
-print("      access-points:")
-for name in names:
-    print(f"        {quote(name)}:")
-    print(f"          password: {quote(password)}")
-PY
-fi
 # An OAuth secret needs tags and the flags that make its node permanent and
 # preapproved. A plain auth key joins as the key's owner, with tags only if set.
 if [[ -n ${TS_AUTHKEY:-} ]]; then
@@ -370,9 +337,8 @@ if [[ -n ${TS_AUTHKEY:-} ]]; then
   printf '%s\n' "$tags" >"$stage/t3os/tailscale-tags"
 fi
 
-# The newest kernel from Ubuntu 26.10 (Linux 7.3), for new drivers such as the
-# MT7902 Wi-Fi. Canonical signs it, so Secure Boot works. late.sh installs it,
-# so a box whose only network is such a card still gets online at first boot.
+# The newest kernel from Ubuntu 26.10 (Linux 7.3), for the drivers of new
+# PCs. Canonical signs it, so Secure Boot works. late.sh installs it.
 # The package layer has this kernel too, so then the stick needs no copy.
 # Keep this until 26.04's HWE-edge kernel reaches 7.3.
 archive=https://archive.ubuntu.com/ubuntu
@@ -453,7 +419,6 @@ row "Login name" "$user"
 row "SSH public keys" "${SSH_KEYS_FILE:-https://github.com/${GITHUB_USER:-}.keys}"
 echo "  SSH keys that can log in: $(grep -c . "$stage/t3os/authorized_keys")"
 row "SSH host key" "$keys/ssh_host_ed25519_key"
-if [[ -n ${WIFI_SSID:-} ]]; then row "Wi-Fi password" "${WIFI_PASS_FILE:-WIFI_PASS}"; fi
 if [[ -n ${TS_AUTHKEY:-} ]]; then row "Tailscale key" "${TS_AUTHKEY_FILE:-TS_AUTHKEY}"; fi
 if [[ -n ${T3OS_PASSWORD_HASH:-} ]]; then row "Password hash" T3OS_PASSWORD_HASH; fi
 echo

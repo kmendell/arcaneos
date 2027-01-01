@@ -45,24 +45,21 @@ EOF
 Change `t3os` to a name for this PC, such as `minisforum-1`. Each PC needs its own name. The
 examples below say `t3os`, so use your name there too.
 
-This is enough for a PC on Ethernet. The login name on the PC is your login name
+This is enough. The PC needs an Ethernet cable. The login name on the PC is your login name
 on this computer. Add lines for more:
 
 | Line | What it does |
 |---|---|
 | `T3OS_USER=sam` | Another login name |
 | `T3OS_TIMEZONE=Europe/Berlin` | Another time zone |
-| `WIFI_SSID="Home Network"` and `WIFI_PASS_FILE=~/.config/t3os/secrets/wifi` | Joins this Wi-Fi network |
 | `TS_AUTHKEY_FILE=~/.config/t3os/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
 
 Make a Tailscale key that is **not** reusable. It works once, so nobody can use it
 again if you lose the stick.
 
-These commands ask for the Wi-Fi password and the Tailscale key, and write the two
-files. You do not see what you type.
+This command asks for the Tailscale key, and writes the file. You do not see what you type.
 
 ```sh
-stick/secret.sh wifi
 stick/secret.sh tailscale
 ```
 

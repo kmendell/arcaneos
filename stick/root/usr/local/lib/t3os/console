@@ -25,8 +25,7 @@ case $status in
     text="Plug in a USB Ethernet adapter with a cable. Setup goes on by itself." ;;
   "waiting for internet"*)
     color=$yellow_bar title="NO INTERNET YET"
-    text="Plug in a network cable. If you use Wi-Fi: is the PC near the router, and was the
-  password right? Setup goes on by itself as soon as it is online." ;;
+    text="Plug in a network cable. Setup goes on by itself as soon as it is online." ;;
   *" failed, retrying in "*)
     color=$yellow_bar title="A STEP FAILED. IT TRIES AGAIN BY ITSELF"
     text="You do not have to do anything yet. Is this still here in 15 minutes? Then give

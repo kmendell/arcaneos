@@ -92,8 +92,8 @@ check_clock() {
 online() {
   until curl -sS -o /dev/null --max-time 10 https://pkgs.tailscale.com ||
     curl -sS -o /dev/null --max-time 10 https://archive.ubuntu.com; do
-    if ls /sys/class/net | grep -qE '^(e|wl)'; then
-      status "waiting for internet (Wi-Fi or Ethernet)"
+    if ls /sys/class/net | grep -q '^e'; then
+      status "waiting for internet"
     else
       status "waiting for internet: no network card found. Plug in a USB Ethernet adapter"
     fi

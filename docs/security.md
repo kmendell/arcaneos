@@ -62,7 +62,7 @@ The stick, the ISO file and the folder `stick/.cache` hold:
 
 - a separate private SSH host key created by t3os so your computer recognizes the PC (not
   your own SSH key; your private keys stay on your computer)
-- your Wi-Fi password and your Tailscale key, if you gave them
+- your Tailscale key, if you gave one
 - a hash of the password for the PC's own keyboard, if you set `T3OS_PASSWORD_HASH`. It is
   not the password, but whoever has it can try to guess the password.
 
@@ -132,8 +132,7 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
 4. Revoke the Claude and Codex logins in your account settings, and any API key
    that was on the PC.
 5. Remove the PC in T3 Code under **Settings → Environments**.
-6. Change your Wi-Fi password if the stick had it.
-7. If you set `T3OS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
+6. If you set `T3OS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
    you still have, run `ssh -t t3os 'sudo passwd $USER'`.
 
 ## What t3os changes in Ubuntu

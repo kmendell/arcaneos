@@ -18,9 +18,9 @@ These come from real setup sessions. Each one fixed a failure that happened.
   signs in, which network and tools they use. Read it (section 3), set the box up the
   same way, and show one short plan (section 4). The user names the PC and says "go", or
   changes a line. Never send a list of questions, a menu of options or a form.
-- **Secrets never go in chat or in command text.** Wi-Fi passwords, Tailscale
-  keys, and tokens go in files under `~/.config/t3os/secrets/` (mode 600). Pass
-  file paths (`WIFI_PASS_FILE`, `TS_AUTHKEY_FILE`), not values. To get a secret
+- **Secrets never go in chat or in command text.** Tailscale keys
+  and tokens go in files under `~/.config/t3os/secrets/` (mode 600). Pass
+  file paths (`TS_AUTHKEY_FILE`), not values. To get a secret
   from the user, use your harness's secret tool if it has one (in T3 Code:
   `request_secret` with file delivery, then `install -m 600` that file to its
   place). Otherwise the user runs `stick/secret.sh` in a terminal (section 6).
@@ -99,18 +99,6 @@ Run these checks in parallel. They take seconds. Section 4 turns them into the p
 - **Optional tools.** `gh` and `tailscale`. The Tailscale app on macOS has its
   command at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`.
 - **Disk space.** About 10 GB free: `df -h ~/t3os`.
-- **Network.** Wi-Fi or Ethernet. The saved Wi-Fi networks: on macOS,
-  `networksetup -listpreferredwirelessnetworks <wifi interface>` (find the
-  interface with `networksetup -listallhardwareports`). On Linux,
-  `nmcli -t -e no -f NAME,TYPE connection show` lists the profiles. A profile can have
-  another name than its network, so get the real one with
-  `nmcli -e no -g 802-11-wireless.ssid connection show "<NAME>"`. Without `nmcli`: with
-  iwd, `iwctl known-networks list` has the names; otherwise use section 6. macOS hides the current network's
-  name from most commands (`<redacted>`), and a Mac on Ethernet has none. The
-  default is the first saved network: it has the highest priority. Keep the
-  exact bytes of the name: one user's network had a curly apostrophe (’), and
-  a box built with a straight one never joined. Copy the name from the
-  command output (remove only the leading tab), and check it with `od -c`.
 - **Tailscale.** From `tailscale status --json`: `.BackendState` ("Running"
   when logged in), `.CurrentTailnet.Name`, and the user,
   `.User[(.Self.UserID | tostring)].LoginName`.
@@ -151,7 +139,6 @@ Choose each line yourself:
 | USB drive | The one that is plugged in, by model and size. A backup disk is a USB drive too, so choose it yourself only up to 256 GB and without personal files |
 | Name | Your suggestion for the question at the end of the plan. People have several of these PCs, so never suggest plain `t3os`. If they said a name or what the PC is, use that, such as `minisforum-1`. Else continue the pattern of their other machines. Without a pattern, `t3os-1`. It must not be in use |
 | Login, time zone | As on this machine |
-| Network | The Wi-Fi network at the top of the saved list. Ethernet always works too, so never ask about it |
 | Tailscale | Yes if this machine is on a tailnet. The user clicks one login link after the install, so no key is needed. Without a tailnet, leave the line out |
 | Who can SSH in | Only this computer's public key (each key has full control). Note they can ask to add their GitHub keys |
 | Claude Code, Codex | As on this machine, skipping providers off in T3 Code. Local sign-in is only a hint. Copy a proxy or API key; a Claude subscription makes a new token with `claude setup-token`; Codex signs in on the PC. On "no Claude" or "no Codex", leave the CLI unsigned in |
@@ -173,7 +160,7 @@ not apply:
 >
 > - **USB drive:** I erase the 61.9 GB Lexar and write the installer.
 > - **PC:** its disk gets erased, so save what you need first. Login is `octocat`.
-> - **Network:** Wi-Fi "Home Network", or a cable. macOS asks to allow the password.
+> - **Network:** the PC needs an Ethernet cable.
 > - **Tailscale:** joins your tailnet. You click one link.
 > - **SSH:** only this Mac's public key can log in. Your private keys stay here. Ask if you
 >   want your GitHub keys too.
@@ -189,13 +176,12 @@ not apply:
 >
 > | What | From |
 > |---|---|
-> | Wi-Fi password | your keychain |
 > | This Mac's SSH public key | `~/.ssh` |
 > | Claude Code proxy and its key | `~/.claude/settings.json` |
 > | Git name and email | `~/.gitconfig` |
 >
 > Takes 30 to 60 minutes, mostly waiting. Agents on the PC can do everything without a
-> password. Keep the USB drive private: it holds your Wi-Fi password and a separate key so
+> password. Keep the USB drive private: it holds a separate key so
 > this Mac recognizes the PC (not your own key).
 >
 > **What should this PC be called?** Say "go" for `minisforum-1`.
@@ -214,8 +200,6 @@ end, with your best guess. These are the cases:
   name it and get a yes. With more than one, ask which.
 - The only drive is larger than 256 GB, or has personal files on it: name what is on it,
   and ask if you may erase this one or if they have another.
-- Nothing is on Wi-Fi here, and nothing is saved: say that the PC needs a cable. A network
-  with no password, a user name or a sign-in page (work, school, hotel) needs one too.
 - Neither Claude Code nor Codex is signed in here: ask which one they want on the PC.
 
 Do not ask for the model of the PC, what is on its disk, or things that already have a
@@ -250,8 +234,6 @@ setting at its top. Use `*_FILE` settings for secrets. Example:
     T3OS_HOSTNAME=minisforum-1
     T3OS_TIMEZONE=Europe/Berlin
     T3CODE_CHANNEL=stable
-    WIFI_SSID="Home Network"
-    WIFI_PASS_FILE=/Users/octocat/.config/t3os/secrets/wifi
     TS_AUTHKEY_FILE=/Users/octocat/.config/t3os/secrets/tailscale   # only with an auth key
 
 Write one literal `KEY=value` per line. Use absolute paths. Quote values with
@@ -268,12 +250,10 @@ what the PC sends, read `docs/security.md`, "What t3os sends".
 
 ## 6. Collect the secrets
 
-Most setups need only the Wi-Fi password. Use a saved one, in
-`~/.config/t3os/secrets/`, when it belongs to the same network. For each secret that is
-missing, use the secret tool, or have the user run
+Most setups need no secret before the install. For each one that is missing, use the secret
+tool, or have the user run
 `~/t3os/stick/secret.sh <name>` in a terminal. It hides the input and writes
-`~/.config/t3os/secrets/<name>`. The names are `wifi`, `tailscale`,
-`claude` and `t3-email`.
+`~/.config/t3os/secrets/<name>`. The names are `tailscale`, `claude` and `t3-email`.
 On macOS you can open the terminal. The first time, macOS asks the user to let
 your app control Terminal.
 
@@ -285,19 +265,6 @@ Then wait for the file to exist and be non-empty.
 `secret.sh t3-email`, which asks twice. With the secret tool, also ask twice and compare,
 because a typing mistake sends the request to somebody else. It is not a password, but many
 people share their screen. Keep it out of chat, commands and the setup log.
-
-Try the macOS keychain first. The plan covers it. Run this exact command, so the
-password goes only to the file. macOS asks the user to allow it. If that fails, use
-`secret.sh wifi`.
-
-    (umask 077; mkdir -p ~/.config/t3os/secrets; security find-generic-password -D "AirPort network password" -a "<SSID>" -w >~/.config/t3os/secrets/wifi)
-
-On Linux. An empty file means that it needs `sudo`. Keep `-e no`: without it, `nmcli` puts a
-backslash before each `:` and `\` in the password.
-
-    (umask 077; mkdir -p ~/.config/t3os/secrets; nmcli -s -e no -g 802-11-wireless-security.psk connection show "<NAME>" >~/.config/t3os/secrets/wifi)
-
-Without `nmcli` (including iwd), or if that fails, use the secret tool or `secret.sh wifi`.
 
 ## 7. Check the USB drive
 
@@ -359,7 +326,7 @@ Alt+F9; after that, the full log is on Alt+F1.
 
 Guide the user one step at a time:
 
-1. Put the drive in the box. Connect Ethernet if they can. Power on.
+1. Put the drive in the box. Connect Ethernet. Power on.
 2. A box with an empty disk usually boots the drive by itself. Otherwise
    press the boot menu key at power on and pick the USB drive. Give the keys, and ask
    for the model only if none works:
@@ -595,7 +562,7 @@ End with a short summary:
 - What works, and what does not.
 - To add another box with a name prefix, repeat sections 9 to 12 with the
   same drive. Keep the build ID with the setup log.
-- The drive holds the box's SSH host key, plus any Wi-Fi password, Tailscale
+- The drive holds the box's SSH host key, plus any Tailscale
   key or console password hash you put on it (name only what is on it). Keep it
   private, or write over it. The same secrets are in `~/.config/t3os/secrets/`,
   `~/t3os/stick/.cache/t3os-*.iso` and `~/t3os/stick/.cache/stage/`.

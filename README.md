@@ -96,6 +96,7 @@ and the settings that agents need. It is not a new Linux distribution.
   the root volume is small.
 - **Arcane's dev tools:** golangci-lint, air, git-cliff, the Depot CLI and `gh stack`.
 - **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
+- **Only Ethernet.** The Wi-Fi setup of t3os and its workarounds for Wi-Fi cards are gone.
 - **The agents' notes** say how several agents can work on Arcane at the same time.
 - **Updates come from this fork.** The install ping and `t3os feedback` are off, because they
   go to the t3os team.
@@ -109,7 +110,7 @@ Commands, folders and files keep the name `t3os`, so that changes from t3os merg
 - A USB drive of 8 GB or more. It gets erased too.
 - A Mac or Linux computer with about 10 GB free, to make the stick. Windows may work
   through WSL2, but nobody has tried it on a real PC.
-- An Ethernet cable for the first start, if you can. Wi-Fi also works.
+- An Ethernet cable. arcaneOS does not set up Wi-Fi.
 - A Claude or ChatGPT account, or an API key
 - Optional: [Tailscale](https://tailscale.com), to reach the PC from anywhere
 
@@ -147,11 +148,11 @@ Ultra) and two servers run versions from before 0.0.1.
   ERASE does not start while there is more than one. Before
   you connect an old one again, read
   [this catch](#the-pc-does-not-start-with-a-disk-from-an-older-ubuntu).
-- **Wi-Fi needs a normal password.** Networks with a login page do not work.
+- **No Wi-Fi.** The PC needs an Ethernet cable.
 - **First boot downloads the newest version of each tool.** If one download fails,
   the PC says so on its screen.
 
-Some Wi-Fi and graphics cards have problems. Read [Known catches](#known-catches)
+Some graphics cards have problems. Read [Known catches](#known-catches)
 before you choose a PC.
 
 ## Help
@@ -166,33 +167,6 @@ Report security problems [in private](SECURITY.md).
 Problems that we know about, with checks and commands. **You can point your agent
 here.** The commands run on the PC, for example after `ssh t3os`. We tested them in a
 virtual machine on 2026-12-20. Where no real hardware was tested, the text says so.
-
-### MediaTek MT7925 (RZ717) Wi-Fi crashes the PC
-
-- **You see:** the PC restarts by itself. Its screen and SSH then show
-  `ERROR: kernel ... has a problem on this machine`.
-- **Check the card:** `lspci -nn | grep -iE '14c3:(7925|0717)'` prints a line.
-- **Check the crash:** `sudo grep -rl mt7925_mac_sta_poll /var/lib/systemd/pstore` prints
-  a file name.
-- **Do:** connect Ethernet and turn Wi-Fi off. Ethernet alone is not enough, because the
-  crash also comes while Wi-Fi is only a backup.
-
-  ```sh
-  sudo mv /etc/t3os/wifi.yaml /etc/t3os/wifi.yaml.off
-  sudo rm /etc/netplan/61-t3os-wifi.yaml
-  sudo netplan apply
-  ```
-
-  Turn it on again with
-  `sudo mv /etc/t3os/wifi.yaml.off /etc/t3os/wifi.yaml && sudo /usr/local/sbin/t3os-wifi`.
-
-  If these files do not exist, t3os did not set up Wi-Fi. Something else on the PC did, so
-  turn it off there.
-- **If you need Wi-Fi:** [use Linux 7.0](#use-linux-70-instead-of-73). The bug came with
-  Linux 7.1. Nobody has tested 7.0 on this card yet.
-- **Open:** the
-  [fix](https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/commit/?id=c7d0d7e84aacfff260a0a92c9b2c0b792316ab6d)
-  is not in any release. An update does not help yet.
 
 ### The PC restarts again and again, a few seconds after Linux starts
 
@@ -227,16 +201,6 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
   [use Linux 7.0](#use-linux-70-instead-of-73).
 - **Open:** `580` works on a GTX 1060 with Linux 7.3 and Secure Boot on. Nobody has tested
   `620-open` with a real card, or either driver with Linux 7.0.
-
-### Some Broadcom Wi-Fi cards have no driver
-
-- **You see:** no Wi-Fi, for example on an old Intel MacBook. The PC's screen can show
-  `No working driver for ... Broadcom`.
-- **Check:** `lspci -nnk | grep -iA3 'network controller.*broadcom'` shows the card and no
-  line with `Kernel driver in use`.
-- **Do:** use Ethernet. Or run `sudo apt-get install -y broadcom-sta-dkms`, and then
-  [use Linux 7.0](#use-linux-70-instead-of-73).
-- **Open:** the driver may not build for Linux 7.3. Nobody has tested this with a real card.
 
 ### A browser does not start inside `bwrap`
 

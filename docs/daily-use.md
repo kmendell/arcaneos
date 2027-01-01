@@ -172,17 +172,6 @@ if there is one. On your own network, try `ssh -o HostName=t3os.local t3os`.
 keyboard, unless you set `T3OS_PASSWORD_HASH`
 [before the install](../stick/README.md#settings).
 
-**You have a new Wi-Fi network or password.** Connect Ethernet and open the Wi-Fi
-file with `ssh -t t3os sudo nano /etc/t3os/wifi.yaml`. It must look like this, with
-the same spaces at the start of each line. Then run
-`ssh t3os sudo chmod 600 /etc/t3os/wifi.yaml` and restart the PC.
-
-```yaml
-      access-points:
-        "Home Network":
-          password: "your password"
-```
-
 **The disk gets full.** Agents keep large files in `~/.cache`, and nothing deletes
 them. `ssh t3os 'du -sh ~/.cache/* | sort -h | tail'` shows the largest folders.
 

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This is public. Do not paste passwords, keys, your Wi-Fi name, `build.env`, or files from `stick/.cache`.
+        This is public. Do not paste passwords, keys, `build.env`, or files from `stick/.cache`.
         Found a security problem? Use [private reporting](https://github.com/kmendell/t3os/security/advisories/new) instead.
         Search the open issues first. An agent on the PC can also send `t3os feedback`, but that is anonymous, so nobody can answer it.
   - type: textarea
@@ -46,8 +46,8 @@ body:
     id: hardware
     attributes:
       label: The hardware
-      description: Brand and model of the PC, and the network it uses (Ethernet, or the Wi-Fi card).
-      placeholder: Beelink SER8, Ethernet
+      description: Brand and model of the PC, and its Ethernet card.
+      placeholder: Beelink SER8, Realtek RTL8125
     validations:
       required: true
   - type: input

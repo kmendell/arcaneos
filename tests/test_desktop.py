@@ -249,7 +249,7 @@ systemctl() {
             subprocess.run(["bash", "-c", script, "console", "ready: ssh a@b", "installing x"], check=True)
             issue = Path(tmp, "issue.d/t3os.issue").read_text()
             bars = {}
-            for status in ("installing x", "waiting for internet (Wi-Fi or Ethernet)", r"codex failed, retrying in 20 s: a\nb",
+            for status in ("installing x", "waiting for internet", r"codex failed, retrying in 20 s: a\nb",
                            "waiting for internet: no network card found.", "dev tools incomplete (see x): ssh a@b"):
                 subprocess.run(["bash", "-c", script, "console", status, "one", "two"], check=True)
                 shown = Path(tmp, "issue.d/t3os.issue").read_text()
