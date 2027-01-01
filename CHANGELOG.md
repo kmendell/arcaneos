@@ -37,6 +37,8 @@ Nothing.
 - **The installer asks for a fixed IP address.** Without a key press in 60 seconds, it uses DHCP.
   `ARCANEOS_IP_TEMPLATE` and `ARCANEOS_DNS_TEMPLATE` set what it shows.
 - **Only Ethernet.** The Wi-Fi setup is gone.
+- **You are the only author of your commits.** Git, now the newest version, removes lines that credit
+  Claude or Codex, and stops a push that has them.
 - **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
 
 ## v0.0.9

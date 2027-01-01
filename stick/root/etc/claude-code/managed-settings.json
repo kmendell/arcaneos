@@ -1,4 +1,9 @@
 {
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "env": {
     "BASH_ENV": "/usr/local/lib/arcaneos/agent-shell.sh",
     "ARCANEOS_AGENT": "claude"

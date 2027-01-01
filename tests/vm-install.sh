@@ -198,6 +198,12 @@ box 'set -e; for group in kvm docker; do
     grep "^Groups:" /proc/$(systemctl --user show -p MainPID --value t3code.service)/status | grep -w "$gid"
   done' || fail "T3 Code is not in the kvm and docker groups"
 
+echo "== git authors"
+# Also with --no-verify, and in a repo that has its own hooks.
+box 'set -e; d=$(mktemp -d); cd "$d"; git init -q; git config core.hooksPath own; git config user.name Ann; git config user.email ann@example.org
+  git commit -q --allow-empty --no-verify -m "feat: x" -m "Co-authored-by: Codex <noreply@openai.com>"
+  test "$(git log -1 --format=%B)" = "feat: x"' || fail "Git does not keep an AI out of a commit"
+
 echo "== containers"
 # The data must be on /home, because the root volume is small. An agent needs no sudo.
 box 'set -e

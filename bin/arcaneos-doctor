@@ -557,6 +557,17 @@ def tools_python(box: Box) -> Result:
     return (WARN, "python3 has no " + " or ".join(missing)) if missing else (OK, "pip and venv")
 
 
+@check("tools", "git-author", linux_only=True)
+def tools_git_author(box: Box) -> Result:
+    if not MANIFEST.exists():
+        return SKIP, "no arcaneos manifest"
+    hooks = [run(["git", "-C", "/", "hook", "list", event], env=box.env)[1].split() for event in ("commit-msg", "pre-push")]
+    if hooks != [["arcaneos-message"], ["arcaneos-push"]]:
+        return FAIL, ("Git does not keep Claude and Codex out of commits. It needs Git 2.54 or newer, and "
+                      "sudo git config --system include.path /etc/arcaneos/gitconfig")
+    return OK, "no AI as author or co-author"
+
+
 # shell: one shell environment
 
 

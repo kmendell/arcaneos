@@ -59,6 +59,8 @@ and the settings that agents need. It is not a new Linux distribution.
 - **Only Ethernet.** The Wi-Fi setup and the workarounds for Wi-Fi cards are gone.
 - **The Go build cache** stays below 50 GB, or a quarter of `/home` if that is less.
 - **The agents' notes** say how several agents can work on Arcane at the same time.
+- **You are the only author of your commits.** Git removes lines that credit Claude or Codex, and
+  stops a push that has them.
 - **Updates come from this repo.** The install ping and the feedback command are off, because
   they go to the t3os team.
 

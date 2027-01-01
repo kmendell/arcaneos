@@ -141,7 +141,7 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
   for their own sandbox.
 - It takes the Linux kernel from the next Ubuntu release. Canonical signs it, so
   Secure Boot can stay on.
-- It adds the package sources of Tailscale, GitHub CLI and Google Chrome, and
+- It adds the package sources of Tailscale, Git, GitHub CLI and Google Chrome, and
   installs their updates each day. It also adds the source of Docker, but an update of Docker
   stops all containers, so it comes only with `sudo apt-get upgrade`.
 - Your user is in the `docker` group. That is the same as `root`, which it has through `sudo` anyway.

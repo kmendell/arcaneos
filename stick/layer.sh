@@ -109,6 +109,7 @@ apt=(apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-co
 "${apt[@]}" purge --auto-remove "${unwanted_packages[@]}"
 add_github_source
 add_docker_source
+add_git_source
 "${apt[@]}" update
 # The installer has no network. For a PC with UEFI it takes GRUB from the ISO, because that
 # package cannot be installed next to the one for old BIOS PCs, which is here. So keep the
@@ -129,10 +130,10 @@ umount -R root
 
 # Leave out what apt and the package scripts made here. Where Ubuntu's layers have such a file,
 # theirs shows again. late.sh copies the files of root/. First boot adds the package sources of
-# GitHub, Docker and Tailscale with the keys of that day. With an old key here, apt would fail before.
+# GitHub, Docker, Git and Tailscale with the keys of that day. With an old key here, apt would fail before.
 rm -rf --one-file-system upper/{root,var/lib/apt/lists,var/cache/apt} upper/boot/initrd.img-* \
   upper/etc/{machine-id,ssh/ssh_host_*} upper/usr/sbin/policy-rc.d \
-  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/docker.list,sources.list.d/tailscale.list}
+  upper/etc/apt/{keyrings,sources.list.d/github-cli.list,sources.list.d/{docker,git-core}.list,sources.list.d/tailscale.list}
 for file in "$here"/root/etc/apt/{sources.list.d,preferences.d}/*; do
   rm -f "upper/etc/apt/${file#"$here/root/etc/apt/"}"
 done

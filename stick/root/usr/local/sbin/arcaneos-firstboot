@@ -132,11 +132,14 @@ packages() {
   "${apt[@]}" purge --auto-remove "${unwanted_packages[@]}"
   update-grub
   add_github_source
+  add_git_source
   "${apt[@]}" update
   "${apt[@]}" full-upgrade
   "${apt[@]}" install "${base_packages[@]}"
   "${apt[@]}" install "$kernel_package"
   ln -sf /usr/bin/fdfind /usr/local/bin/fd
+  # Not a file of ours at /etc/gitconfig, because git-lfs writes there too.
+  git config --system include.path /etc/arcaneos/gitconfig
 }
 
 # A PATH and a user manager for the login user. The steps after this need both.

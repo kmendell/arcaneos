@@ -1,0 +1,9 @@
+# For every user and repo of this PC. First boot adds this file to /etc/gitconfig. Git runs these
+# hooks also when a repo has its own. That needs Git 2.54, so Git comes from its own package source.
+[hook "arcaneos-message"]
+	command = /usr/local/lib/arcaneos/git-author message
+	event = prepare-commit-msg
+	event = commit-msg
+[hook "arcaneos-push"]
+	command = /usr/local/lib/arcaneos/git-author push
+	event = pre-push

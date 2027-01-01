@@ -1,0 +1,27 @@
+#!/bin/bash
+# Keeps Claude and Codex out of Git: people are the authors. /etc/arcaneos/gitconfig runs this in
+# every repo, next to the hooks of the repo itself.
+#
+#   git-author message FILE   removes the lines that credit an AI from a commit message
+#   git-author push           stops a push when a new commit still credits one. Git sends the refs
+#
+# A setting is not enough. Codex adds its line when the ChatGPT account says so, and then it
+# ignores what its instructions say about that.
+set -euo pipefail
+ai='([^<]*<(noreply|claude|codex)[^@>]*@(anthropic|openai)\.com>|(claude|codex)( (code|cli|agent|opus|sonnet|haiku|fable)[^<]*)?( *<[^>]*(noreply|bot)[^>]*>)? *$)'
+export LINES_OF_AI="^((co-authored|co-developed|signed-off|assisted|generated)-by: *$ai|claude-session:|[^[:alnum:]]*generated (with|by) \[?(claude|codex))"
+case $1 in
+message) sed -i -E "/$LINES_OF_AI/Id" "$2" ;;
+push)
+  found=$(while read -r _ commit _; do
+    [[ $commit =~ [^0] ]] || continue # it deletes a branch
+    git log --format='%x01%h %an: %s%nCo-authored-by: %an <%ae>%nCo-authored-by: %cn <%ce>%n%B' "$commit" --not --remotes
+  done | awk '/^\001/ { commit = substr($0, 2); next }
+    tolower($0) ~ ENVIRON["LINES_OF_AI"] && !seen[commit]++ { print "  " commit }')
+  [[ -z $found ]] || {
+    printf '%s\n' "arcaneOS: this push has commits with an AI as author or co-author:" "$found" \
+      "Your user is the only author. Take the AI out of these commits, and push again. Do not use --no-verify." >&2
+    exit 1
+  }
+  ;;
+esac

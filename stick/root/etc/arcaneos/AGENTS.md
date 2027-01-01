@@ -22,6 +22,7 @@
 - If the PC itself misbehaves (restarts, kernel, network, Tailscale, screens, browser sandbox), run `arcaneos guide catches` before you debug.
 - If this system caused a problem or you needed a workaround for it, tell your user in your answer.
 - `arcaneos info` shows the version, updates and hardware of this PC.
+- Your user is the only author of a commit. Never name Claude, Codex or another AI as author or co-author, and add no "Generated with" line, in commits or pull requests. Git removes such lines here and stops a push that has them. If it stops you, repair the commits. Never use `--no-verify` for that.
 
 ## Arcane and containers
 

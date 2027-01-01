@@ -91,7 +91,7 @@ them already installed, so the PC gets them from the USB drive.
   and gets what is newer. A Git clone has no layer, and neither has a build that could
   not download it. Then `build.sh` puts only the newer kernel on the ISO, and the PC
   downloads the rest.
-- It has the packages from Ubuntu, the GitHub CLI, Docker and Tailscale. Chrome and the agents
+- It has the packages from Ubuntu, the GitHub CLI, Git, Docker and Tailscale. Chrome and the agents
   come from their makers at the first start.
 - The package names are in `root/usr/local/lib/arcaneos/packages.sh`, for first boot and for
   the layer.
@@ -281,6 +281,7 @@ The main files in `root/`:
 | `usr/local/sbin/arcaneos-firstboot` | All steps of the first start. Each step leaves a stamp in `/var/lib/arcaneos`, so a retry skips finished steps. The dev tools install next to the agent screen and the agents. A blocked website does not stop the other steps |
 | `usr/local/lib/arcaneos/storage.sh` | Swap, T3 Code data, `/home` and the data of Docker |
 | `usr/local/lib/arcaneos/trim-go-cache` | Keeps the Go build cache small, each hour from `arcaneos-go-cache.timer` |
+| `usr/local/lib/arcaneos/git-author` | Keeps Claude and Codex out of commits. `etc/arcaneos/gitconfig` runs it as a Git hook in every repo |
 | `etc/docker/daemon.json` | Docker's networks, logs and the limit of its build cache |
 | `usr/local/lib/arcaneos/clock.py` | Corrects a wrong clock |
 | `usr/local/lib/arcaneos/packages.sh` | The names of the packages, for first boot and `layer.sh` |
