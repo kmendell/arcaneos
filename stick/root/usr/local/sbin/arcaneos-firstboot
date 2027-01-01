@@ -132,7 +132,6 @@ packages() {
   "${apt[@]}" purge --auto-remove "${unwanted_packages[@]}"
   update-grub
   add_github_source
-  add_git_source
   "${apt[@]}" update
   "${apt[@]}" full-upgrade
   "${apt[@]}" install "${base_packages[@]}"

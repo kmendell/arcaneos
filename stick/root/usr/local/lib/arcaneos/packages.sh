@@ -62,12 +62,6 @@ add_github_source() {
     "https://cli.github.com/packages stable main"
 }
 
-# The newest Git. Ubuntu's 2.53 cannot run hooks from /etc/gitconfig, see /etc/arcaneos/gitconfig.
-add_git_source() {
-  add_source git-core git-core.asc "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF911AB184317630C59970973E363C90F8F1B6217" \
-    "https://ppa.launchpadcontent.net/git-core/ppa/ubuntu resolute main"
-}
-
 add_docker_source() {
   add_source docker docker.asc https://download.docker.com/linux/ubuntu/gpg \
     "https://download.docker.com/linux/ubuntu resolute stable"

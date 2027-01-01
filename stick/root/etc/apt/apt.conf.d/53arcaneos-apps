@@ -2,5 +2,5 @@
 // Chrome, Git, the GitHub CLI and Tailscale, each from its own package source.
 Unattended-Upgrade::Origins-Pattern:: "site=dl.google.com";
 Unattended-Upgrade::Origins-Pattern:: "site=cli.github.com";
-Unattended-Upgrade::Origins-Pattern:: "site=ppa.launchpadcontent.net";
+Unattended-Upgrade::Origins-Pattern:: "origin=LP-PPA-git-core";
 Unattended-Upgrade::Origins-Pattern:: "site=pkgs.tailscale.com";

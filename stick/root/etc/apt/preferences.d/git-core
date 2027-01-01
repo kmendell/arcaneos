@@ -1,0 +1,7 @@
+Package: *
+Pin: release o=LP-PPA-git-core
+Pin-Priority: -10
+
+Package: git git-man git-doc git-email git-gui git-svn gitk gitweb
+Pin: release o=LP-PPA-git-core
+Pin-Priority: 500
