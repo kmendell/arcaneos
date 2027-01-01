@@ -13,6 +13,7 @@
 - To run Python on another box, send it on stdin: `ssh host 'python3 -' < script.py`. In a shell, a stray `import` line starts a screenshot tool that can block the screen.
 - Before a large build, check `nproc`, `free -h` and `cat /proc/pressure/{cpu,memory}`. Other agents share this host.
 - All agents and Docker containers share the cores that `nproc` shows. One more core stays free for the system.
+- Before you stop a build tool such as `goreleaser` or `just`, know that the `go build` processes it started go on without it and take all cores. Start it with `setsid`, and stop its whole group: `kill -- -<pid>`. Then check that `pgrep -x go` shows nothing of yours.
 - A job can run out of memory while the host still has free RAM. In a systemd user scope, run `systemctl --user show "$(basename "$(cut -d: -f3 /proc/self/cgroup)")" -p MemoryCurrent -p EffectiveMemoryHigh -p EffectiveMemoryMax`. The values are in bytes. Parent limits can be shared with other jobs.
 - If memory is tight, run one build at a time with fewer workers, such as `make -j2` or `cargo build -j2`. After a memory kill, reduce concurrency before you retry.
 - After a browser timeout, inspect the page before you repeat a click. The first action may have succeeded.
@@ -28,6 +29,7 @@
 ## Arcane and containers
 
 - This box is for work on Arcane, in `~/code/getarcaneapp/arcane`. If it is not there, run `gh repo clone getarcaneapp/arcane ~/code/getarcaneapp/arcane`, and in it `just deps install all` and `just deps install oxvelte`. Read its `AGENTS.md`.
+- `goreleaser` is GoReleaser Pro, which Arcane's `.goreleaser.yaml` needs. Never replace it with the open source version. It reads the license key from `~/.config/goreleaser/key`. If the key is missing, ask your user to put it there, not in chat.
 - Docker needs no `sudo`. Rootless Podman listens on `/run/user/$(id -u)/podman/podman.sock`. Their data is on `/home`.
 - All agents share this Docker. Stop and delete only what you started. Never run `docker system prune` or `docker volume prune`.
 - A test that changes Docker itself, such as Swarm or prune, needs a Docker of its own: `docker run -d --privileged --name <task>-docker -e DOCKER_TLS_CERTDIR= -p 127.0.0.1::2375 docker:dind --host=tcp://0.0.0.0:2375 --host=unix:///var/run/docker.sock`, then `export DOCKER_HOST=tcp://$(docker port <task>-docker 2375)`. At the end: `env -u DOCKER_HOST docker rm -fv <task>-docker`.

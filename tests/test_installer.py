@@ -652,7 +652,7 @@ class DevToolsTests(unittest.TestCase):
                 self.assertEqual(len(Path(tmp, "downloads").read_text().split()), len(tools) if works else 0)
 
     def test_a_blocked_website_costs_only_its_own_tool(self):
-        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux ffmpeg cloc tokei just hyperfine go vp pnpm npx golangci-lint air git-cliff depot".split(), "") | {
+        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux ffmpeg cloc tokei just hyperfine go vp pnpm npx golangci-lint air git-cliff goreleaser depot".split(), "") | {
             "uname": '[ "$1" = -s ] && echo Linux || echo x86_64',
             "bun": "mkdir -p ~/.bun/bin; cp $0 ~/.bun/bin/ccusage",
             "curl": """case "$*" in
@@ -673,7 +673,7 @@ class DevToolsTests(unittest.TestCase):
         self.assertEqual(missing, ["fnm", "yt-dlp"], result.stdout + result.stderr)
 
     def test_half_of_an_installer_does_not_run(self):
-        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux ffmpeg yt-dlp cloc tokei just hyperfine go npx ccusage golangci-lint air git-cliff depot".split(), "") | {
+        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux ffmpeg yt-dlp cloc tokei just hyperfine go npx ccusage golangci-lint air git-cliff goreleaser depot".split(), "") | {
             "uname": '[ "$1" = -s ] && echo Linux || echo x86_64',
             # The first half of each installer already puts the program in its place.
             "curl": """case "$*" in *fnm*) t=fnm ;; *bun*) t=bun ;; *vite*) t=vp ;; *pnpm*) t=pnpm ;; *) t=opencode ;; esac
@@ -708,7 +708,7 @@ class DevToolsTests(unittest.TestCase):
                 self.assertEqual(Path(tmp, "ran").read_text(), ran)
 
     def test_a_failed_playwright_chromium_download_fails_verification(self):
-        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go vp pnpm opencode golangci-lint air git-cliff depot".split(), "") | {
+        stubs = dict.fromkeys("git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go vp pnpm opencode golangci-lint air git-cliff goreleaser depot".split(), "") | {
             "uname": '[ "$1" = -s ] && echo Linux || echo x86_64',
             "bun": "mkdir -p ~/.bun/bin; cp $0 ~/.bun/bin/ccusage",
             "npx": "exit 1",

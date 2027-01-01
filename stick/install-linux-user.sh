@@ -209,6 +209,21 @@ if ! have git-cliff; then
       "git-cliff-${v#v}/git-cliff"
 fi
 
+# Arcane's .goreleaser.yaml works only with Pro. Pro needs a license key, which is never in the ISO:
+# it comes from GORELEASER_KEY or from ~/.config/goreleaser/key.
+if ! have goreleaser; then
+  log "Installing GoReleaser Pro"
+  v="$(latest_tag goreleaser/goreleaser-pro)" &&
+    install_tarball goreleaser-pro \
+      "https://github.com/goreleaser/goreleaser-pro/releases/download/${v}/goreleaser-pro_Linux_x86_64.tar.gz" goreleaser &&
+    cat >"$TMP/goreleaser" <<'EOF' && install -m 0755 "$TMP/goreleaser" "$BIN/goreleaser"
+#!/bin/sh
+key=$HOME/.config/goreleaser/key
+[ -n "$GORELEASER_KEY" ] || [ ! -r "$key" ] || export GORELEASER_KEY="$(cat "$key")"
+exec "$HOME/.local/bin/goreleaser-pro" "$@"
+EOF
+fi
+
 if ! have depot; then
   log "Installing the Depot CLI"
   v="$(latest_tag depot/cli)" &&
@@ -248,7 +263,7 @@ fi
 
 log "Verifying"
 failures=0
-for tool in git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go bun vp pnpm golangci-lint air git-cliff depot opencode ccusage; do
+for tool in git gh delta lazygit tig rg fd jq btop tmux fnm ffmpeg yt-dlp cloc tokei just curl hyperfine go bun vp pnpm golangci-lint air git-cliff goreleaser depot opencode ccusage; do
   if have "$tool"; then
     printf '  ok   %s\n' "$tool"
   else

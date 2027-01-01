@@ -19,6 +19,25 @@ the diff does not: why, when to skip it, what it closes, and how to see that it 
 "New installs only" lists changes that an installed box cannot get, such as the disk
 layout.
 
+## v0.1.3
+
+GoReleaser Pro is there from the start, and agents learn to stop a build completely.
+
+### On a box you already have
+
+**goreleaser-pro: the GoReleaser that Arcane needs**
+- Why: without it, an agent took the open source version, which cannot read Arcane's configuration
+- Do: run `bash stick/install-linux-user.sh` from the checkout as your user. It skips the tools that are
+  there. Install `/etc/arcaneos/AGENTS.md`, and run `sudo arcaneos-desktop-setup` to give Codex the new
+  text. Then ask the user to write the license key to `~/.config/goreleaser/key` with mode 600
+- Only when: the user has a license for GoReleaser Pro
+- Restarts: nothing
+- Check: `goreleaser --version` prints `goreleaser-pro`
+
+### New installs only
+
+Nothing.
+
 ## v0.1.2
 
 The PC still answers while agents build, a VM tells its host more, and an ISO can bring your skills.
