@@ -245,6 +245,26 @@ class KernelCheckTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
+    def test_a_skill_cannot_bring_a_private_file(self):
+        script = (STICK / "build.sh").read_text()
+        copy = script[script.index("if [[ -n ${ARCANEOS_SKILLS:-} ]]; then\n  compgen"):script.index("\n# Settings the installed box reads")]
+        for link, works in ((None, True), ("notes.md", False), ("SKILL.md", False)):
+            with self.subTest(link=link), tempfile.TemporaryDirectory() as tmp:
+                real = Path(tmp, "elsewhere/one")
+                real.mkdir(parents=True)
+                Path(tmp, "private").write_text("secret")
+                (real / "SKILL.md").write_text("# One")
+                if link:
+                    (real / link).unlink(missing_ok=True)
+                    (real / link).symlink_to(Path(tmp, "private"))
+                Path(tmp, "skills").mkdir()
+                Path(tmp, "skills/one").symlink_to(real)  # as `npx skills` makes them
+                result = subprocess.run(["bash", "-euo", "pipefail", "-c", 'fail() { echo "$*"; exit 1; }\n' + copy], text=True,
+                                        capture_output=True, env={"PATH": os.environ["PATH"], "ARCANEOS_SKILLS": f"{tmp}/skills", "stage": f"{tmp}/stage"})
+                self.assertEqual(result.returncode == 0, works, result.stdout + result.stderr)
+                found = [p.read_text() for p in Path(tmp, "stage").rglob("*") if p.is_file() and not p.is_symlink()]
+                self.assertEqual(found, ["# One"] if works or link != "SKILL.md" else [])
+
     def test_settings_are_literal_and_environment_wins(self):
         # Stop before fetching or preparing the ISO.
         script, stop, _ = (STICK / "build.sh").read_text().partition("\nfetch_iso\n")

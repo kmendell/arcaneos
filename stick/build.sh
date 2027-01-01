@@ -302,10 +302,16 @@ if [[ ! -s $keys/ssh_host_ed25519_key ]]; then
 fi
 cp "$keys/ssh_host_ed25519_key" "$keys/ssh_host_ed25519_key.pub" "$stage/arcaneos/"
 
-# -L: a skill can be a link to a folder that the box does not have.
+# A skill can be a link to its folder. But a link inside a skill from the internet could bring a
+# private file of this computer, so those stop the build.
 if [[ -n ${ARCANEOS_SKILLS:-} ]]; then
   compgen -G "$ARCANEOS_SKILLS/*/SKILL.md" >/dev/null || fail "ARCANEOS_SKILLS: no */SKILL.md in $ARCANEOS_SKILLS"
-  cp -RL "$ARCANEOS_SKILLS" "$stage/arcaneos/skills"
+  for skill in "$ARCANEOS_SKILLS"/*/; do
+    mkdir -p "$stage/arcaneos/skills/$(basename "$skill")"
+    cp -RP "$skill." "$stage/arcaneos/skills/$(basename "$skill")/"
+  done
+  link=$(find "$stage/arcaneos/skills" -type l | head -n 1)
+  [[ -z $link ]] || fail "ARCANEOS_SKILLS: ${link#"$stage/arcaneos/skills/"} is a link. Replace it with the file, or remove it"
   chmod -R u+rwX "$stage/arcaneos/skills"
 fi
 
@@ -418,6 +424,7 @@ row "Login name" "$user"
 row "SSH public keys" "${SSH_KEYS_FILE:-https://github.com/${GITHUB_USER:-}.keys}"
 echo "  SSH keys that can log in: $(grep -c . "$stage/arcaneos/authorized_keys")"
 row "SSH host key" "$keys/ssh_host_ed25519_key"
+if [[ -n ${ARCANEOS_SKILLS:-} ]]; then row "Agent skills" "$ARCANEOS_SKILLS"; fi
 if [[ -n ${ARCANEOS_PASSWORD_HASH:-} ]]; then row "Password hash" ARCANEOS_PASSWORD_HASH; fi
 echo
 if ((ping)); then
