@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from pathlib import Path
 from unittest import mock
 
-SERVER = Path(__file__).resolve().parent.parent / "stick/root/usr/local/lib/t3os/desktop_mcp.py"
+SERVER = Path(__file__).resolve().parent.parent / "stick/root/usr/local/lib/arcaneos/desktop_mcp.py"
 
 
 def load_server():

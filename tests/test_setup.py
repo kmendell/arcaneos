@@ -76,7 +76,7 @@ PATH=/nonexistent
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, ".cache").mkdir()
             Path(tmp, "test").touch()
-            Path(tmp, ".cache/t3os-0.0.1-alpha-67b8cca.iso" if built else "image").write_bytes(b"iso")
+            Path(tmp, ".cache/arcaneos-0.0.1-alpha-67b8cca.iso" if built else "image").write_bytes(b"iso")
             args = [expected] if expected else []
             # Non-interactive bash cannot trap signals that were ignored on entry
             # (such as SIGHUP under nohup or agent runners), so restore default
@@ -115,7 +115,7 @@ PATH=/nonexistent
         macos = "  2050000000 bytes (2.1 GB, 1.9 GiB) transferred 1.0s, 41 MB/s\r", "\n19+1 records out\n4100000000 bytes transferred in 2.0 secs"
         for half, full in (linux, macos):
             for said, last in ((half, "writing: 50% of 4.1 GB"), (half + full, "writing: 100% of 4.1 GB"),
-                               (half + full + "\nt3os: checking\n" + half, "checking: 50% of 4.1 GB")):
+                               (half + full + "\narcaneos: checking\n" + half, "checking: 50% of 4.1 GB")):
                 with self.subTest(said=said), tempfile.TemporaryDirectory() as tmp:
                     subprocess.run(["bash", "-c", f"set -euo pipefail\nstatus={tmp}/status\n{progress}progress 4100000000"],
                                    input=said, text=True, check=True, capture_output=True)
@@ -185,15 +185,15 @@ PATH=/nonexistent
 
 class NetworkTests(unittest.TestCase):
     def test_bad_wifi_never_reaches_netplan_at_boot(self):
-        script = (STICK / "root/usr/local/sbin/t3os-wifi").read_text()
-        script = script.replace("/sys/class/", "./").replace("/etc/t3os/", "./")
+        script = (STICK / "root/usr/local/sbin/arcaneos-wifi").read_text()
+        script = script.replace("/sys/class/", "./").replace("/etc/arcaneos/", "./")
         script = script.replace("file=/etc/netplan/", "file=./")
         mocks = r"""
 udevadm() { :; }
 netplan() {
     echo "$1"
     if [ "$1" = generate ]; then
-        [ "$2" = --root-dir ] && grep -q 'long enough' "$3/etc/netplan/61-t3os-wifi.yaml"
+        [ "$2" = --root-dir ] && grep -q 'long enough' "$3/etc/netplan/61-arcaneos-wifi.yaml"
     elif [ "$1" = apply ]; then
         # Netplan requests 0640 for root:systemd-network files, subject to the caller's umask.
         python3 -c 'import os; os.close(os.open("lan.network", os.O_CREAT | os.O_WRONLY, 0o640))'
@@ -209,7 +209,7 @@ netplan() {
                 return result.stdout.splitlines()
 
             Path(tmp, "net/wlan0").mkdir(parents=True)
-            live = Path(tmp, "61-t3os-wifi.yaml")
+            live = Path(tmp, "61-arcaneos-wifi.yaml")
             self.assertEqual(boot("short77", False), ["generate"])
             self.assertFalse(live.exists())
             self.assertEqual(boot("long enough"), ["generate", "apply"])
@@ -267,13 +267,13 @@ systemctl() { [ "$1" = -q ] || echo "$*"; }
         self.assertEqual(out, "restart tailscaled\n")
 
     def test_wifi_that_is_soft_blocked_gets_unblocked_at_every_boot(self):
-        script = (STICK / "root/usr/local/sbin/t3os-wifi").read_text()
-        for path in ("/sys/class", "/etc/t3os", "file=/etc"):
+        script = (STICK / "root/usr/local/sbin/arcaneos-wifi").read_text()
+        for path in ("/sys/class", "/etc/arcaneos", "file=/etc"):
             script = script.replace(path, path.replace("/", "./", 1))
         with tempfile.TemporaryDirectory() as tmp:
-            for folder in ("sys/class/net/wlp2s0", "etc/t3os", "etc/netplan"):
+            for folder in ("sys/class/net/wlp2s0", "etc/arcaneos", "etc/netplan"):
                 Path(tmp, folder).mkdir(parents=True)
-            Path(tmp, "etc/t3os/wifi.yaml").write_text("      access-points: {}\n")
+            Path(tmp, "etc/arcaneos/wifi.yaml").write_text("      access-points: {}\n")
             radios = {"rfkill0": "wlan", "rfkill1": "wlan", "rfkill2": "bluetooth"}
             for applied in ("generate\napply\n", ""):  # the second boot changes no file
                 for radio, kind in radios.items():
@@ -294,13 +294,13 @@ class HardwareWatchdogTests(unittest.TestCase):
             def commands(name):
                 return "".join(f"{line} || exit\n" for line in re.findall(rf"^{name}=-?(.*)$", unit, re.M))
             script = commands("ExecCondition") + commands("ExecStartPre") + commands("ExecStart")
-            stop = commands("ExecStop").replace("/var/lib/t3os", tmp)
+            stop = commands("ExecStop").replace("/var/lib/arcaneos", tmp)
             for name, code in (("modprobe", "echo loaded"), ("sleep", ":"), ("sync", ":")):
                 Path(tmp, name).write_text(f"#!/bin/sh\n{code}\n")
                 Path(tmp, name).chmod(0o755)
 
             def start():
-                return subprocess.run(["sh", "-c", script.replace("/var/lib/t3os", tmp)], text=True, stdout=subprocess.PIPE,
+                return subprocess.run(["sh", "-c", script.replace("/var/lib/arcaneos", tmp)], text=True, stdout=subprocess.PIPE,
                                       env={"PATH": f"{tmp}:{os.environ['PATH']}"}).stdout
             self.assertEqual(start(), "loaded\n")
             self.assertEqual(start(), "")  # the PC restarted before ExecStop
@@ -323,9 +323,9 @@ class KernelCheckTests(unittest.TestCase):
                 log = Path(tmp, "var/lib/systemd/pstore/1766200000/000/dmesg.txt")
                 log.parent.mkdir(parents=True)
                 log.write_text(f"<1>BUG: kernel NULL pointer dereference\n<4>CPU: 3 PID: 9 Comm: sh {flags} #15-Ubuntu\n")
-                subprocess.run(["bash", STICK / "root/usr/local/sbin/t3os-kernel-check", tmp, "7.3.0-15-generic"],
+                subprocess.run(["bash", STICK / "root/usr/local/sbin/arcaneos-kernel-check", tmp, "7.3.0-15-generic"],
                                capture_output=True)
-                self.assertEqual(Path(tmp, "run/t3os-kernel-error").exists(), found)
+                self.assertEqual(Path(tmp, "run/arcaneos-kernel-error").exists(), found)
 
 
 class ConfigTests(unittest.TestCase):
@@ -333,7 +333,7 @@ class ConfigTests(unittest.TestCase):
         # Stop before fetching or preparing the ISO.
         script, stop, _ = (STICK / "build.sh").read_text().partition("\nfetch_iso\n")
         self.assertTrue(stop)
-        script += '\nprintf "%s\\n" "$WIFI_SSID" "$user" "$T3OS_NAME"'
+        script += '\nprintf "%s\\n" "$WIFI_SSID" "$user" "$ARCANEOS_NAME"'
         name = """Joe's "PC" #1"""
         with tempfile.TemporaryDirectory() as tmp:
             # With `bash -c`, the script takes the current folder for stick/.
@@ -343,17 +343,17 @@ class ConfigTests(unittest.TestCase):
             stick = Path(tmp, "stick")
             stick.mkdir()
             Path(stick, "build.env").write_text(
-                'WIFI_SSID="Café $5 $(touch executed)"\nT3OS_USER=other\n'
-                f'T3OS_NAME={shlex.quote(name)} # comment')
+                'WIFI_SSID="Café $5 $(touch executed)"\nARCANEOS_USER=other\n'
+                f'ARCANEOS_NAME={shlex.quote(name)} # comment')
             result = subprocess.check_output(
                 ["bash", "-c", script], cwd=stick, text=True,
-                env={"HOME": tmp, "T3OS_CONFIG": "build.env", "T3OS_USER": "example",
-                     "T3OS_TIMEZONE": "UTC"})
+                env={"HOME": tmp, "ARCANEOS_CONFIG": "build.env", "ARCANEOS_USER": "example",
+                     "ARCANEOS_TIMEZONE": "UTC"})
             self.assertEqual(result.splitlines(), ["Café $5 $(touch executed)", "example", name])
             self.assertFalse(Path(stick, "executed").exists())
 
             script = script.rpartition("\n")[0] + '\necho "${!1:-},${!2:-}"'
-            pairs = (("SSH_KEYS_FILE", "GITHUB_USER"), ("T3OS_HOSTNAME", "T3OS_HOSTNAME_PREFIX"),
+            pairs = (("SSH_KEYS_FILE", "GITHUB_USER"), ("ARCANEOS_HOSTNAME", "ARCANEOS_HOSTNAME_PREFIX"),
                      ("WIFI_PASS_FILE", "WIFI_PASS"), ("TS_AUTHKEY_FILE", "TS_AUTHKEY"))
             for key, other in (*pairs, *(pair[::-1] for pair in pairs)):
                 value, winner = ("/dev/null" if name.endswith("_FILE") else "example" for name in (key, other))
@@ -362,8 +362,8 @@ class ConfigTests(unittest.TestCase):
                     with self.subTest(key=key, env=env):
                         result = subprocess.check_output(
                             ["bash", "-c", script, "build.sh", key, other], cwd=stick, text=True,
-                            env={"HOME": tmp, "T3OS_CONFIG": "build.env", "T3OS_USER": "example",
-                                 "T3OS_TIMEZONE": "UTC", **env})
+                            env={"HOME": tmp, "ARCANEOS_CONFIG": "build.env", "ARCANEOS_USER": "example",
+                                 "ARCANEOS_TIMEZONE": "UTC", **env})
                         self.assertEqual(result.strip(), expected)
 
 
@@ -389,7 +389,7 @@ class SecretTests(unittest.TestCase):
             with self.subTest(typed=typed), tempfile.TemporaryDirectory() as tmp:
                 result = subprocess.run(["bash", str(STICK / "secret.sh"), "t3-email"], input=typed, text=True,
                                         capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": tmp})
-                file = Path(tmp, ".config/t3os/secrets/t3-email")
+                file = Path(tmp, ".config/arcaneos/secrets/t3-email")
                 self.assertEqual(file.read_text() if file.exists() else None, saved)
                 self.assertEqual(result.returncode == 0, saved is not None)
                 self.assertNotIn("example.com", result.stdout + result.stderr)
@@ -428,7 +428,7 @@ sed 1d "answer$n"
                                   env={"NO_KEY": "" if "key" in args else "1", "TMP": str(tmp), "HOME": str(tmp), "PATH": f"{tmp}:{os.environ['PATH']}"}, capture_output=True, text=True)
 
     def test_it_follows_the_steps_and_a_new_address_until_the_last_restart(self):
-        result = self.wait("192.0.2.5\nbuild-1\nt3os\nfirst boot pending\n", "192.0.2.5\nbuild-1\nbox\ninstalling packages\n",
+        result = self.wait("192.0.2.5\nbuild-1\narcaneos\nfirst boot pending\n", "192.0.2.5\nbuild-1\nbox\ninstalling packages\n",
                            "192.0.2.5\nbuild-1\nbox\nready: ssh sam@box\n", "", "", "",
                            "192.0.2.9\nbuild-1\nbox\nready: ssh sam@box\n", "192.0.2.9\nbuild-1\nbox\nready: ssh sam@box\nrestarted\n")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -448,18 +448,18 @@ sed 1d "answer$n"
                 self.assertIn(step, result.stdout.splitlines()[-2])
                 self.assertEqual(result.stdout.splitlines()[-1], "ready: 192.0.2.5")
 
-    def test_a_pc_can_be_called_t3os(self):
-        answer = "192.0.2.5\nbuild-1\nt3os\nready: x\nrestarted\n"
-        self.assertEqual(self.wait(answer, answer, args=("t3os", "-i", "key")).returncode, 0)
+    def test_a_pc_can_be_called_arcaneos(self):
+        answer = "192.0.2.5\nbuild-1\narcaneos\nready: x\nrestarted\n"
+        self.assertEqual(self.wait(answer, answer, args=("arcaneos", "-i", "key")).returncode, 0)
 
-    def test_a_pc_still_called_t3os_does_not_hide_the_named_pc(self):
-        pending = "192.0.2.5\nbuild-1\nt3os\nfirst boot pending\n"
+    def test_a_pc_still_called_arcaneos_does_not_hide_the_named_pc(self):
+        pending = "192.0.2.5\nbuild-1\narcaneos\nfirst boot pending\n"
         ready = "192.0.2.9\nbuild-1\nbox\nready: ssh sam@box\nrestarted\n"
         result = self.wait(*[pending] * 30, second=ready)
         self.assertEqual((result.returncode, result.stdout.splitlines()[-1]), (0, "ready: 192.0.2.9"), result.stdout)
 
     def test_an_already_ready_pc_after_a_temporary_name_is_still_skipped(self):
-        new = "192.0.2.5\nbuild-1\nt3os\nfirst boot pending\n"
+        new = "192.0.2.5\nbuild-1\narcaneos\nfirst boot pending\n"
         ready = "192.0.2.5\nbuild-1\nbox\nready: ssh sam@box\nrestarted\n"
         old = "192.0.2.9\nbuild-1\nother\nready: ssh sam@other\nearlier\nrestarted\n"
         silent = "192.0.2.5\n"  # Still discovered, but no reply until it has a name.
@@ -490,8 +490,8 @@ sed 1d "answer$n"
     def test_the_pc_says_when_its_last_restart_was(self):
         ask = (STICK / "wait.sh").read_text().split('"$user@$address" \'\n', 1)[1].split("' </dev/null", 1)[0]
         with tempfile.TemporaryDirectory() as tmp:
-            for name, text in {"etc/t3os/build-id": "build-1\n", "etc/issue": "Ubuntu\n  t3os: ready: x\n",
-                               "var/lib/t3os/done": "", "proc/uptime": "300.25 1200.50\n"}.items():
+            for name, text in {"etc/arcaneos/build-id": "build-1\n", "etc/issue": "Ubuntu\n  arcaneos: ready: x\n",
+                               "var/lib/arcaneos/done": "", "proc/uptime": "300.25 1200.50\n"}.items():
                 Path(tmp, name).parent.mkdir(parents=True, exist_ok=True)
                 Path(tmp, name).write_text(text)
             for waited, condition, end in ((269, "no", "earlier\nrestarted\n"), (270, "no", "restarted\n"), (269, "yes", "")):
@@ -508,12 +508,12 @@ sed 1d "answer$n"
         result = self.wait(first + "box\ninstalling\n", first + "box\ninstalling\n", *[first + "other\nready\nrestarted\n"] * 4,
                            second, second, args=("-i", "key"))
         self.assertEqual((result.returncode, result.stdout.splitlines()[-1]), (0, "ready: 192.0.2.9"), result.stdout)
-        result = self.wait(first + "t3os\nfirst boot pending\n", *[first + "other\nready\nrestarted\n"] * 4, second, second)
+        result = self.wait(first + "arcaneos\nfirst boot pending\n", *[first + "other\nready\nrestarted\n"] * 4, second, second)
         self.assertEqual((result.returncode, result.stdout.splitlines()[-1]), (0, "ready: 192.0.2.9"), result.stdout)
 
     def test_it_does_not_take_another_pc(self):
         for answer in ("192.0.2.5\nbuild-0\nbox\nready: x\nrestarted\n", "192.0.2.5\nbuild-1\nother\nready\nrestarted\n",
-                       "192.0.2.5\nbuild-1\nt3os\nready: x\nrestarted\n"):
+                       "192.0.2.5\nbuild-1\narcaneos\nready: x\nrestarted\n"):
             with self.subTest(answer=answer):
                 result = self.wait(*[answer] * 40)
                 self.assertEqual(result.returncode, 1)
@@ -527,18 +527,18 @@ class DesktopTests(unittest.TestCase):
 ssh() {
     case "${!#}" in
         hostname) echo box ;;
-        *t3os-space\ list*) bash -c "${!#}" ;;
+        *arcaneos-space\ list*) bash -c "${!#}" ;;
         *) echo "started update"; return 1 ;;
     esac
 }
 systemctl() { if [[ $screens == fresh ]]; then echo inactive; else echo active; fi; }
-t3os-space() {
+arcaneos-space() {
     case "$screens" in
         live) echo "1 :101" ;;
         unknown) return 1 ;;
     esac
 }
-export -f systemctl t3os-space
+export -f systemctl arcaneos-space
 tar() { :; }
 """
         script = mocks + (STICK / "desktop.sh").read_text()
@@ -549,7 +549,7 @@ tar() { :; }
                 self.assertEqual("started update" in result.stdout, screens in ("fresh", "idle"), result.stderr)
 
     def test_the_main_screen_does_not_replace_a_forward_of_the_user(self):
-        share = (STICK / "desktop.sh").read_text().split("restart t3os-wm t3os-panel t3os-spaced'\n", 1)[1] \
+        share = (STICK / "desktop.sh").read_text().split("restart arcaneos-wm arcaneos-panel arcaneos-spaced'\n", 1)[1] \
             .split("\n# Re-added every run", 1)[0]
         mocks = """
 r() { bash -c "$1"; }
@@ -571,10 +571,10 @@ export -f tailscale
     def test_codex_keeps_one_desktop_table(self):
         import tomllib
         writer = (STICK / "desktop.sh").read_text().split("r 'python3 -' <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
-        old, new = 'command = "/opt/t3os/desktop-mcp/bin/python"\n', 'command = "/usr/bin/python3"\n'
+        old, new = 'command = "/opt/arcaneos/desktop-mcp/bin/python"\n', 'command = "/usr/bin/python3"\n'
         key = 'default_tools_approval_mode = "approve"'
         for header in ("", "[mcp_servers.desktop]\n", "[mcp_servers.desktop] # desktop\n", "  [mcp_servers.desktop]\n",
-                       '[mcp_servers.desktop] # was command = "/opt/t3os/desktop-mcp/bin/python"\n',
+                       '[mcp_servers.desktop] # was command = "/opt/arcaneos/desktop-mcp/bin/python"\n',
                        '[mcp_servers."desktop"]\n', "[mcp_servers . desktop]\n", """ [ "mcp_servers"\t.'desktop' ] # desktop\n"""):
             with self.subTest(header=header), tempfile.TemporaryDirectory() as home:
                 config = Path(home) / ".codex/config.toml"

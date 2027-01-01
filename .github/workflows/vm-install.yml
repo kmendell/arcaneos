@@ -26,7 +26,7 @@ on:
         required: true
     outputs:
       layer_sha256:
-        description: The hash of the layer that passed, in the artifact t3os-packages.squashfs
+        description: The hash of the layer that passed, in the artifact arcaneos-packages.squashfs
         value: ${{ jobs.install.outputs.layer_sha256 }}
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || steps.release.outputs.tag || github.sha }}
-          path: t3os
+          path: arcaneos
           persist-credentials: false
       - name: KVM and packages
         run: |
@@ -78,31 +78,31 @@ jobs:
         env:
           TAG: ${{ steps.release.outputs.tag }} # not "latest", which can change while this runs
         run: |
-          mv t3os checkout
-          curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/t3os.tar.gz" | tar xz
-          cp -R checkout/tests t3os/
-          t3os/stick/build.sh fetch
+          mv arcaneos checkout
+          curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/arcaneos.tar.gz" | tar xz
+          cp -R checkout/tests arcaneos/
+          arcaneos/stick/build.sh fetch
           # build.sh can go on without the layer. This test must not, or nobody notices
           # that the download is broken. An older release has none.
-          [[ ! -e t3os/stick/layer.sha256 ]] || (cd t3os/stick/.cache && sha256sum -c ../layer.sha256)
+          [[ ! -e arcaneos/stick/layer.sha256 ]] || (cd arcaneos/stick/.cache && sha256sum -c ../layer.sha256)
       - name: Build the package layer
         id: layer
         if: ${{ !steps.release.outputs.tag }}
         run: |
-          t3os/stick/layer.sh
-          layer=$PWD/t3os/stick/.cache/t3os-packages.squashfs
-          echo "T3OS_LAYER=$layer" >>"$GITHUB_ENV"
+          arcaneos/stick/layer.sh
+          layer=$PWD/arcaneos/stick/.cache/arcaneos-packages.squashfs
+          echo "ARCANEOS_LAYER=$layer" >>"$GITHUB_ENV"
           echo "sha256=$(sha256sum "$layer" | cut -d' ' -f1)" | tee -a "$GITHUB_OUTPUT"
           df -h /
       - name: Install and check
-        run: t3os/tests/vm-install.sh
+        run: arcaneos/tests/vm-install.sh
       # For the publish job of release.yml, which compares the hash. 7 days, because
       # "Re-run failed jobs" does not run this job again.
       - name: Keep the tested layer
         if: github.workflow == 'Release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: t3os/stick/.cache/t3os-packages.squashfs
+          path: arcaneos/stick/.cache/arcaneos-packages.squashfs
           archive: false
           include-hidden-files: true # .cache
           if-no-files-found: error
@@ -111,7 +111,7 @@ jobs:
         if: github.workflow == 'Release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: t3os/stick/.cache/t3os-packages.txt
+          path: arcaneos/stick/.cache/arcaneos-packages.txt
           archive: false
           include-hidden-files: true
           if-no-files-found: error
@@ -123,9 +123,9 @@ jobs:
         with:
           name: vm-logs
           path: |
-            t3os/stick/.cache/vm/serial.log
-            t3os/stick/.cache/vm/journal.log
-            t3os/stick/.cache/vm/doctor.json
+            arcaneos/stick/.cache/vm/serial.log
+            arcaneos/stick/.cache/vm/journal.log
+            arcaneos/stick/.cache/vm/doctor.json
           include-hidden-files: true
           retention-days: 14
 

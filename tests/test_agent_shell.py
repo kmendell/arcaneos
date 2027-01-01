@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "stick/root"
-HOOK = "/usr/local/lib/t3os/agent-shell.sh"
+HOOK = "/usr/local/lib/arcaneos/agent-shell.sh"
 
 
 class AgentShellTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class AgentShellTests(unittest.TestCase):
             base = Path(tmp)
             hook = base / "agent-shell.sh"
             hook.write_text((ROOT / HOOK[1:]).read_text().replace("/tmp/", tmp + "/"))
-            mapping = base / "t3os-spaces/by-key/session"
+            mapping = base / "arcaneos-spaces/by-key/session"
             mapping.parent.mkdir(parents=True)
             sock = base / ".X11-unix/X101"
             sock.parent.mkdir()
@@ -61,10 +61,10 @@ class AgentShellTests(unittest.TestCase):
             # One agent starts the other. Each one gets its own screen, or none before it has one.
             (mapping.parent / "outer").write_text(":101\n")
             sock.with_name("X102").touch()
-            for inner in (dict(T3OS_AGENT="codex", CODEX_THREAD_ID="inner", CLAUDE_CODE_SESSION_ID="outer"),
-                          dict(T3OS_AGENT="claude", CLAUDE_CODE_SESSION_ID="inner", CODEX_THREAD_ID="outer"),
-                          dict(T3OS_AGENT="claude", CLAUDE_CODE_SESSION_ID="inner")):  # Claude in Claude
-                env = dict(claude, BASH_ENV=str(hook), T3OS_SCREEN="outer :101", **inner) | inner
+            for inner in (dict(ARCANEOS_AGENT="codex", CODEX_THREAD_ID="inner", CLAUDE_CODE_SESSION_ID="outer"),
+                          dict(ARCANEOS_AGENT="claude", CLAUDE_CODE_SESSION_ID="inner", CODEX_THREAD_ID="outer"),
+                          dict(ARCANEOS_AGENT="claude", CLAUDE_CODE_SESSION_ID="inner")):  # Claude in Claude
+                env = dict(claude, BASH_ENV=str(hook), ARCANEOS_SCREEN="outer :101", **inner) | inner
                 with self.subTest(inner=inner), socket.socket(socket.AF_UNIX) as own:
                     self.assertEqual(display(**env | {"DISPLAY": ":101"}), "unset")
                     self.assertEqual(display(**env | {"DISPLAY": ":380"}), ":380")  # such as xvfb-run
@@ -78,8 +78,8 @@ class AgentShellTests(unittest.TestCase):
             # of this user, but cannot make a folder that this user owns.
             mapping.write_text(":101\n")
             self.assertEqual(display(**codex), ":101")
-            (base / "t3os-spaces").rename(base / "real")
-            (base / "t3os-spaces").symlink_to(base / "real")
+            (base / "arcaneos-spaces").rename(base / "real")
+            (base / "arcaneos-spaces").symlink_to(base / "real")
             self.assertEqual(display(**codex), "unset")
 
     def test_env_u_display_stays_unset_in_child_bash_scripts(self):
@@ -87,7 +87,7 @@ class AgentShellTests(unittest.TestCase):
             base = Path(tmp)
             hook = base / "agent-shell.sh"
             hook.write_text((ROOT / HOOK[1:]).read_text().replace("/tmp/", tmp + "/"))
-            by_key = base / "t3os-spaces/by-key"
+            by_key = base / "arcaneos-spaces/by-key"
             by_key.mkdir(parents=True)
             (by_key / "session").write_text(":101\n")
             (by_key / "inner").write_text(":102\n")
@@ -96,18 +96,18 @@ class AgentShellTests(unittest.TestCase):
             x2.bind(str(base / ".X11-unix/X102"))
 
             for agent_env in (
-                {"T3OS_AGENT": "codex", "CODEX_THREAD_ID": "session"},
-                {"T3OS_AGENT": "claude", "CLAUDE_CODE_SESSION_ID": "session"},
+                {"ARCANEOS_AGENT": "codex", "CODEX_THREAD_ID": "session"},
+                {"ARCANEOS_AGENT": "claude", "CLAUDE_CODE_SESSION_ID": "session"},
             ):
                 # A child stays headless even with a private mapping. A nested agent gets its screen.
-                for extra, parent, nested in (({}, ":101", ":102"), ({"T3OS_DISPLAY": ":99"}, ":99", ":99")):
-                    with self.subTest(agent=agent_env["T3OS_AGENT"], display=parent):
+                for extra, parent, nested in (({}, ":101", ":102"), ({"ARCANEOS_DISPLAY": ":99"}, ":99", ":99")):
+                    with self.subTest(agent=agent_env["ARCANEOS_AGENT"], display=parent):
                         env = {"PATH": "/usr/bin:/bin", "BASH_ENV": str(hook), **agent_env, **extra}
                         out = subprocess.check_output(
                             ["bash", "-c", """
                             echo "$DISPLAY"
                             env -u DISPLAY bash -c 'echo "${DISPLAY-unset}"'
                             DISPLAY=:380 bash -c 'echo "$DISPLAY"'  # such as xvfb-run
-                            env -u DISPLAY T3OS_AGENT=codex CODEX_THREAD_ID=inner bash -c 'echo "${DISPLAY-unset}"'
+                            env -u DISPLAY ARCANEOS_AGENT=codex CODEX_THREAD_ID=inner bash -c 'echo "${DISPLAY-unset}"'
                             """], text=True, stdin=subprocess.DEVNULL, env=env)
                         self.assertEqual(out.split(), [parent, "unset", ":380", nested])

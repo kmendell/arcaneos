@@ -1,20 +1,20 @@
 # Daily use
 
-In these examples the PC is called `t3os`, and `ssh t3os` works. Commands that
-start with `bin/` or `stick/` run on your own computer, in the `~/t3os` folder.
+In these examples the PC is called `arcaneos`, and `ssh arcaneos` works. Commands that
+start with `bin/` or `stick/` run on your own computer, in the `~/arcaneos` folder.
 
 ## Give it work
 
 - **T3 Code:** click **New thread**, pick the PC as the environment, and choose a
   project or **No project** (needs no repository). For a quick check, ask "What
   is the name of this computer, and which folder are you in?".
-- **SSH:** run `ssh t3os`, then `claude` or `codex`. Start `tmux` first if the work
+- **SSH:** run `ssh arcaneos`, then `claude` or `codex`. Start `tmux` first if the work
   must go on after you close the connection.
 
 Keep projects in `~/Code` on the PC.
 
 To open a web server that an agent started, use the **Servers** list of the thread
-in T3 Code. Without T3 Code, run `ssh -L 3000:localhost:3000 t3os` and open
+in T3 Code. Without T3 Code, run `ssh -L 3000:localhost:3000 arcaneos` and open
 <http://localhost:3000>.
 
 Optional setup in T3 Code:
@@ -36,26 +36,26 @@ Optional setup in T3 Code:
 An agent gets a private screen when it first needs one. It goes away 30
 minutes after the session ends. There is also one main screen that is always there.
 
-With Tailscale, open `vnc://t3os:5999` in a VNC viewer. A Mac has one: in Finder,
+With Tailscale, open `vnc://arcaneos:5999` in a VNC viewer. A Mac has one: in Finder,
 choose **Go → Connect to Server**. Without Tailscale, run
-`ssh -L 5999:localhost:5999 t3os` and open `vnc://localhost:5999`.
+`ssh -L 5999:localhost:5999 arcaneos` and open `vnc://localhost:5999`.
 
-The password is in `~/.config/t3os/vnc-password` on the computer that you used for
+The password is in `~/.config/arcaneos/vnc-password` on the computer that you used for
 the setup.
 
-- Click **t3os** in the bar at the bottom, or press Super+A, and choose a screen. It
+- Click **arcaneOS** in the bar at the bottom, or press Super+A, and choose a screen. It
   opens for watching only.
 - To use the mouse and keyboard there, press F8 (on a Mac, fn+F8), choose **Options**,
   then **Input**, turn off **View only**, and choose **OK**. To go back, press F8 and
   choose **Disconnect**. If F8 opens the menu of your own viewer, such as TigerVNC,
   choose **Send F8** in it first.
-- You can also open a screen directly: `vnc://t3os:5911` is screen 1,
-  `vnc://t3os:5912` is screen 2.
+- You can also open a screen directly: `vnc://arcaneos:5911` is screen 1,
+  `vnc://arcaneos:5912` is screen 2.
 - Chrome on screen 1 saves downloads in `~/Downloads/screen-1/`, and so on. The files stay
   after the screen closes.
 - For your own picture on all screens, save it on the PC as
-  `~/.config/t3os/wallpaper.png`. New screens use it. For the main screen, also run
-  `systemctl --user restart t3os-panel`.
+  `~/.config/arcaneos/wallpaper.png`. New screens use it. For the main screen, also run
+  `systemctl --user restart arcaneos-panel`.
 
 ## Updates
 
@@ -67,72 +67,72 @@ update of Tailscale restarts it. This can end an SSH session over Tailscale, so 
 
 A new Linux kernel starts at the next restart. The PC never restarts for an update, so
 restart it now and then. It waits for a restart if
-`ssh t3os ls /var/run/reboot-required` finds a file.
+`ssh arcaneos ls /var/run/reboot-required` finds a file.
 
 You update these:
 
 | What | How |
 |---|---|
-| T3 Code | The **Update** button in T3 Code, or `ssh -t t3os t3 update` |
-| Other Ubuntu fixes | `ssh -t t3os 'sudo apt update && sudo apt full-upgrade'` |
-| t3os itself | Tell an agent on the PC: `Update t3os. Run "t3os update" and follow it.` |
+| T3 Code | The **Update** button in T3 Code, or `ssh -t arcaneos t3 update` |
+| Other Ubuntu fixes | `ssh -t arcaneos 'sudo apt update && sudo apt full-upgrade'` |
+| arcaneOS itself | Tell an agent on the PC: `Update arcaneos. Run "arcaneos update" and follow it.` |
 
-An agent updates t3os, not a script. It reads the release notes, compares them with
+An agent updates arcaneOS, not a script. It reads the release notes, compares them with
 your PC, and applies what fits. It keeps the settings that you changed.
 
 - **Nothing starts without your yes.** When a new release is out, an agent tells you,
   at most about once a day. Say no, and you hear nothing more about that release.
 - **It does not restart the PC or T3 Code.** It tells you when that is needed.
-- **To see what happened,** run `ssh t3os t3os info`. It shows the installed version and
+- **To see what happened,** run `ssh arcaneos arcaneos info`. It shows the installed version and
   each update since, also one that did not finish. The record is
-  `/var/lib/t3os/history.jsonl`, and it stays on the PC.
-- **To go back,** ask an agent to restore the files in `/var/lib/t3os/backup`. That does
+  `/var/lib/arcaneos/history.jsonl`, and it stays on the PC.
+- **To go back,** ask an agent to restore the files in `/var/lib/arcaneos/backup`. That does
   not undo package updates.
 - **The disk layout never changes.** That needs a new install.
 
 ## Restart or turn off
 
 ```sh
-ssh t3os sudo reboot
-ssh t3os sudo poweroff
+ssh arcaneos sudo reboot
+ssh arcaneos sudo poweroff
 ```
 
-A short press on the power button does nothing. In a VM it turns t3os off, so that
+A short press on the power button does nothing. In a VM it turns arcaneOS off, so that
 the host can stop the VM cleanly. T3 Code starts again by itself after a restart.
 
 After a power cut the PC [may stay off](../README.md#the-pc-stays-off-after-a-power-cut).
 
 ## Which version it runs
 
-The PC shows it on its screen and at each SSH login: `t3os Alpha Release 0.0.1 (a9ff2c4)`.
+The PC shows it on its screen and at each SSH login: `arcaneos Alpha Release 0.0.1 (a9ff2c4)`.
 The part in brackets is the Git commit. To look it up, add it to
-`https://github.com/pingdotgg/t3os/commit/`.
+`https://github.com/kmendell/t3os/commit/`.
 
 ```sh
-ssh t3os cat /var/lib/t3os/history.jsonl
+ssh arcaneos cat /var/lib/arcaneos/history.jsonl
 ```
 
 The first line says what the PC was installed from, and the last line what it runs
 now. The file stays on the PC.
 
-## The `t3os` command
+## The `arcaneos` command
 
-Your agents use it, and you can too: `ssh t3os t3os info`.
+Your agents use it, and you can too: `ssh arcaneos arcaneos info`.
 
 | Command | Does |
 |---|---|
-| `t3os info` | Version, updates and hardware of the PC, and if a newer release is out |
-| `t3os guide catches` | [Known catches](../README.md#known-catches) from the newest release. It also works offline |
-| `t3os feedback --help` | How to write a report about t3os. It is sent only after you say yes |
-| `t3os update` | What a newer release changes, and how an agent applies it |
-| `t3os doctor` | The check below, on the PC itself |
+| `arcaneos info` | Version, updates and hardware of the PC, and if a newer release is out |
+| `arcaneos guide catches` | [Known catches](../README.md#known-catches) from the newest release. It also works offline |
+| `arcaneos feedback --help` | How to write a report about arcaneOS. It is sent only after you say yes |
+| `arcaneos update` | What a newer release changes, and how an agent applies it |
+| `arcaneos doctor` | The check below, on the PC itself |
 
 The command prints and records. It never changes the system by itself.
 
 ## Check the PC
 
 ```sh
-bin/t3os-doctor t3os
+bin/arcaneos-doctor arcaneos
 ```
 
 The doctor changes nothing on the PC. It prints a line for each problem. Look at each
@@ -149,13 +149,13 @@ blocked or down. The rest is installed. This runs the failed steps again. It res
 PC at the end, so let your agents finish first:
 
 ```sh
-ssh t3os 'sudo rm -f /var/lib/t3os/done /var/lib/t3os/tools.done && sudo systemctl start t3os-firstboot'
+ssh arcaneos 'sudo rm -f /var/lib/arcaneos/done /var/lib/arcaneos/tools.done && sudo systemctl start arcaneos-firstboot'
 ```
 
 **First boot stops at a step.** It tries again every 20 seconds. Read the log:
 
 ```sh
-ssh t3os 'tail -n 20 /var/lib/t3os/*.log'
+ssh arcaneos 'tail -n 20 /var/lib/arcaneos/*.log'
 ```
 
 **The screen says `Tailscale not joined`.** The key on the stick was wrong, too old or
@@ -163,20 +163,20 @@ used before. On your own network, run this and open the link. The second command
 the agent screens on your tailnet:
 
 ```sh
-ssh -t t3os 'sudo tailscale up --operator=$USER'
-stick/desktop.sh t3os
+ssh -t arcaneos 'sudo tailscale up --operator=$USER'
+stick/desktop.sh arcaneos
 ```
 
 **The PC does not answer.** Look at its screen. It shows its address and an error,
-if there is one. On your own network, try `ssh -o HostName=t3os.local t3os`.
+if there is one. On your own network, try `ssh -o HostName=arcaneos.local arcaneos`.
 `stick/find.sh` searches your network for the PC. You cannot log in at its own
-keyboard, unless you set `T3OS_PASSWORD_HASH`
+keyboard, unless you set `ARCANEOS_PASSWORD_HASH`
 [before the install](../stick/README.md#settings).
 
 **You have a new Wi-Fi network or password.** Connect Ethernet and open the Wi-Fi
-file with `ssh -t t3os sudo nano /etc/t3os/wifi.yaml`. It must look like this, with
+file with `ssh -t arcaneos sudo nano /etc/arcaneos/wifi.yaml`. It must look like this, with
 the same spaces at the start of each line. Then run
-`ssh t3os sudo chmod 600 /etc/t3os/wifi.yaml` and restart the PC.
+`ssh arcaneos sudo chmod 600 /etc/arcaneos/wifi.yaml` and restart the PC.
 
 ```yaml
       access-points:
@@ -185,17 +185,17 @@ the same spaces at the start of each line. Then run
 ```
 
 **The disk gets full.** Agents keep large files in `~/.cache`, and nothing deletes
-them. `ssh t3os 'du -sh ~/.cache/* | sort -h | tail'` shows the largest folders.
+them. `ssh arcaneos 'du -sh ~/.cache/* | sort -h | tail'` shows the largest folders.
 
 **The memory gets full.** T3 Code limits its agents, but the kernel can still stop T3
-Code itself. To protect it, run `ssh t3os t3 service protect --yes` and then
-`ssh t3os t3 service restart`.
+Code itself. To protect it, run `ssh arcaneos t3 service protect --yes` and then
+`ssh arcaneos t3 service restart`.
 
 **No agent can open a screen.** This closes the open agent screens and starts the
 service again:
 
 ```sh
-ssh t3os systemctl --user restart t3os-spaced
+ssh arcaneos systemctl --user restart arcaneos-spaced
 ```
 
 ## Change the name of the PC
@@ -206,7 +206,7 @@ Run this on the PC. SSH over Tailscale stops for a moment.
 new=my-pc
 sudo sed -i "s/^127\.0\.1\.1 .*/127.0.1.1 $new/" /etc/hosts
 sudo hostnamectl set-hostname "$new"
-sudo sed -i "s/^\(  t3os: .*ssh [^@]*@\)[^ ]*/\1$new/" /etc/issue.d/t3os.issue
+sudo sed -i "s/^\(  arcaneos: .*ssh [^@]*@\)[^ ]*/\1$new/" /etc/issue.d/arcaneos.issue
 sudo tailscale set --hostname=
 sudo systemctl restart avahi-daemon tailscaled
 ```
@@ -214,7 +214,7 @@ sudo systemctl restart avahi-daemon tailscaled
 A name that you set in the Tailscale admin console wins. Change the name in your
 `~/.ssh/config` too.
 
-## Remove t3os
+## Remove arcaneOS
 
 There is no uninstall. You install another system over it.
 
@@ -223,6 +223,6 @@ There is no uninstall. You install another system over it.
    They remove its keys and logins from your accounts.
 3. Start the installer of another system, such as Windows or Ubuntu, and let it
    erase the disk.
-4. On your own computer, delete `~/t3os`, `~/.config/t3os` and the `Host t3os`
-   part of `~/.ssh/config`. Keep them if you have another t3os PC.
+4. On your own computer, delete `~/arcaneos`, `~/.config/arcaneos` and the `Host arcaneos`
+   part of `~/.ssh/config`. Keep them if you have another arcaneOS PC.
 5. Write over the USB drive.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws desktop.png, the picture behind the windows, from t3os.svg and a dot pattern.
+"""Draws desktop.png, the picture behind the windows, from arcaneos.svg and a dot pattern.
 
   stick/art/render.py        needs rsvg-convert (librsvg2-bin)
 
@@ -12,10 +12,10 @@ import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "root/usr/local/share/t3os/desktop.png"
+OUT = HERE.parent / "root/usr/local/share/arcaneos/desktop.png"
 WIDTH, HEIGHT, MARK = 1440, 900, 420
 
-mark = (HERE / "t3os.svg").read_text()
+mark = (HERE / "arcaneos.svg").read_text()
 x, y, w, h = map(float, re.search(r'viewBox="([^"]+)"', mark).group(1).split())
 path = re.search(r"<path[^>]+/>", mark).group(0)
 picture = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}">

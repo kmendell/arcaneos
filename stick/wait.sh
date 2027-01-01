@@ -5,7 +5,7 @@
 #   stick/wait.sh <user> <build-id> [<name>] [<ssh option>...]
 # The build ID is in the last line of stick/build.sh. It separates this PC from
 # others built on this computer, which share an SSH host key. Give <name> when
-# you know the hostname; pass any SSH options (such as -i ~/.ssh/t3os) after it,
+# you know the hostname; pass any SSH options (such as -i ~/.ssh/arcaneos) after it,
 # or with no name. If the PC gets a new address, for example after a restart,
 # wait.sh finds it again. Ends with "ready: <address>".
 # Exit codes: 0 ready, 2 ready with something missing (failed steps, Tailscale
@@ -20,7 +20,7 @@ if (($#)) && [[ $1 != -* ]]; then # no host name starts with "-", so that is an 
   name=$1
   shift
 fi
-known=${T3OS_HOME:-$HOME/.config/t3os}/known_hosts
+known=${ARCANEOS_HOME:-$HOME/.config/arcaneos}/known_hosts
 
 # One line for each fact: the build ID, the name, the step on its screen, and "restarted"
 # after the last restart. systemd skips the first boot when `done` is there, so only then
@@ -35,13 +35,13 @@ ask() { # <address> [<ssh option>]...
   python3 -c 'import os, signal, sys; signal.alarm(30); os.execvp("ssh", ["ssh", *sys.argv[1:]])' \
     -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o StrictHostKeyChecking=yes \
     -o UserKnownHostsFile="$known" "$@" "$user@$address" '
-    cat /etc/t3os/build-id; hostname; echo "$(sed -n "s/^  t3os: //p" /etc/issue /etc/issue.d/t3os.issue)"
-    if [ -e /var/lib/t3os/done ] && [ "$(systemctl show -p ConditionResult --value t3os-firstboot)" = no ]; then
+    cat /etc/arcaneos/build-id; hostname; echo "$(sed -n "s/^  arcaneos: //p" /etc/issue /etc/issue.d/arcaneos.issue)"
+    if [ -e /var/lib/arcaneos/done ] && [ "$(systemctl show -p ConditionResult --value arcaneos-firstboot)" = no ]; then
       [ "$(cut -d. -f1 /proc/uptime)" -le '"$((SECONDS + 30))"' ] || echo earlier
       echo restarted
     fi' </dev/null
 } 2>/dev/null
-# Several PCs from one stick have the same build ID. The PC is called t3os until its first
+# Several PCs from one stick have the same build ID. The PC is called arcaneos until its first
 # boot gives it its name. Without a <name>, the first name that it gets counts.
 ours() { # <reply of ask>
   local its_build its_name
@@ -52,8 +52,8 @@ ours() { # <reply of ask>
     say "skipping $its_name (already ready). Give its name to wait for it"
     return 1
   fi
-  if [[ $its_name == t3os && $name != t3os ]]; then
-    # Any PC from this stick can still be called t3os. Save its progress, but
+  if [[ $its_name == arcaneos && $name != arcaneos ]]; then
+    # Any PC from this stick can still be called arcaneos. Save its progress, but
     # keep looking for our PC and for those that were ready when we started.
     if [[ -z $address && $1 != *$'\nrestarted' ]]; then pending=${pending:-$1}; fi
     return 1

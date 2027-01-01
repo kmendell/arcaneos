@@ -1,9 +1,9 @@
 # Security
 
-Report a problem in private: [open a security report](https://github.com/pingdotgg/t3os/security/advisories/new).
+Report a problem in private: [open a security report](https://github.com/kmendell/t3os/security/advisories/new).
 Please do not open a public issue for it. Only the newest release gets fixes.
 
-## What t3os promises
+## What arcaneOS promises
 
 - SSH takes keys only. The console login is locked unless you set a password.
 - The first entry in the boot menu does not erase a disk that has partitions or
@@ -15,7 +15,7 @@ Please do not open a public issue for it. Only the newest release gets fixes.
   computer, your USB drive and your box.
 
 [docs/security.md](docs/security.md) has the details. A way around one of these is
-a security problem. So is a t3os script that sends
+a security problem. So is an arcaneOS script that sends
 your data somewhere, or that lets someone on your network into the box.
 
 ## What is on purpose

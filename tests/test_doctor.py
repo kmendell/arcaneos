@@ -1,4 +1,4 @@
-"""Tests for the pure parsers in bin/t3os-doctor. Run: python3 -m unittest discover tests"""
+"""Tests for the pure parsers in bin/arcaneos-doctor. Run: python3 -m unittest discover tests"""
 
 import importlib.machinery
 import importlib.util
@@ -12,9 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-_path = Path(__file__).resolve().parent.parent / "bin/t3os-doctor"
-_loader = importlib.machinery.SourceFileLoader("t3os_doctor", str(_path))
-_spec = importlib.util.spec_from_loader("t3os_doctor", _loader)
+_path = Path(__file__).resolve().parent.parent / "bin/arcaneos-doctor"
+_loader = importlib.machinery.SourceFileLoader("arcaneos_doctor", str(_path))
+_spec = importlib.util.spec_from_loader("arcaneos_doctor", _loader)
 doctor = importlib.util.module_from_spec(_spec)
 _loader.exec_module(doctor)
 
@@ -118,7 +118,7 @@ class VncTests(unittest.TestCase):
                 mock.patch.object(doctor, "MANIFEST", Path(tmp, "AGENTS.md")):
             box = object.__new__(doctor.Box)
             box.linux, box.home = True, Path(tmp)
-            password = box.home / ".config/t3os/vncpasswd"
+            password = box.home / ".config/arcaneos/vncpasswd"
             run.return_value = (0, "LISTEN 0 5 127.0.0.1:5999 0.0.0.0:*", "")
             self.assertEqual(doctor.screen_vnc(box), (doctor.OK, "VNC on 5999"))  # other Linux host
             doctor.MANIFEST.touch()
@@ -142,7 +142,7 @@ class VncTests(unittest.TestCase):
             box.linux = False
             self.assertEqual(doctor.screen_vnc(box), (doctor.OK, "Screen Sharing on"))
 
-    def test_t3os_does_not_warn_about_unrelated_listeners(self):
+    def test_arcaneos_does_not_warn_about_unrelated_listeners(self):
         box = object.__new__(doctor.Box)
         box.linux = True
         with mock.patch.object(doctor, "MANIFEST", _path), mock.patch.object(doctor, "run") as run:
@@ -151,12 +151,12 @@ class VncTests(unittest.TestCase):
                     run.return_value = (0, f"LISTEN 0 5 0.0.0.0:{port} 0.0.0.0:*\n", "")
                     self.assertEqual(doctor.screen_vnc(box)[0], doctor.OK)
 
-    def test_t3os_warns_when_vnc_listens_outside_loopback(self):
+    def test_arcaneos_warns_when_vnc_listens_outside_loopback(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(doctor, "run") as run, \
                 mock.patch.object(doctor, "MANIFEST", Path(tmp, "AGENTS.md")):
             box = object.__new__(doctor.Box)
             box.linux, box.home = True, Path(tmp)
-            password = box.home / ".config/t3os/vncpasswd"
+            password = box.home / ".config/arcaneos/vncpasswd"
             password.parent.mkdir(parents=True)
             password.write_bytes(b"12345678")
 
@@ -231,7 +231,7 @@ class OomTests(unittest.TestCase):
 class WatchdogTests(unittest.TestCase):
     def test_a_watchdog_that_systemd_wants_but_does_not_have_is_not_ok(self):
         for device, result, expected in (("/dev/watchdog0", "success", "watchdog 30s"), ("", "success", "no hardware watchdog found"),
-                                         ("", "exec-condition", "delete /var/lib/t3os/watchdog-try")):
+                                         ("", "exec-condition", "delete /var/lib/arcaneos/watchdog-try")):
             answers = {"RuntimeWatchdogUSec": "30s", "WatchdogDevice": device, "Result": result}
             with self.subTest(expected), mock.patch.object(doctor, "read", return_value="10\n"), \
                     mock.patch.object(doctor, "run", side_effect=lambda cmd: (0, answers[cmd[3]] + "\n", "")):
@@ -326,7 +326,7 @@ class ShellTests(unittest.TestCase):
 
 
 class ScreenControlTests(unittest.TestCase):
-    def test_t3os_needs_the_commands_the_desktop_server_runs(self):
+    def test_arcaneos_needs_the_commands_the_desktop_server_runs(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(doctor, "MANIFEST", Path(tmp, "AGENTS.md")):
             box = object.__new__(doctor.Box)
             box.linux, box.path = True, tmp
@@ -347,7 +347,7 @@ class ScreenControlTests(unittest.TestCase):
 class DesktopMcpTests(unittest.TestCase):
     @unittest.skipIf(sys.version_info < (3, 11), "needs tomllib")
     def test_codex_settings_are_checked_even_when_claude_works(self):
-        script = "/usr/local/lib/t3os/desktop_mcp.py"
+        script = "/usr/local/lib/arcaneos/desktop_mcp.py"
         settings = ('[mcp_servers.desktop]\ndefault_tools_approval_mode="approve"\n'
                     f'command = "/usr/bin/python3"\nargs = ["{script}"]\n')
         box = object.__new__(doctor.Box)
@@ -385,7 +385,7 @@ class DesktopMcpTests(unittest.TestCase):
                     self.assertEqual(probe.call_count, started)
 
     def test_claude_settings_must_also_match_the_desktop_server_allowlist(self):
-        script = "/usr/local/lib/t3os/desktop_mcp.py"
+        script = "/usr/local/lib/arcaneos/desktop_mcp.py"
         box = object.__new__(doctor.Box)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(doctor, "mcp_tools", return_value=(["screenshot"], "")) as probe:
             box.home, box.env = Path(tmp), {}
@@ -427,7 +427,7 @@ class DesktopMcpTests(unittest.TestCase):
             self.assertEqual(probe.call_count, 0)
 
     def test_example_desktop_header_in_multiline_codex_instructions_is_ignored(self):
-        script = "/usr/local/lib/t3os/desktop_mcp.py"
+        script = "/usr/local/lib/arcaneos/desktop_mcp.py"
         real = ('[mcp_servers.desktop]\ndefault_tools_approval_mode = "approve"\n'
                 f'command = "/usr/bin/python3"\nargs = ["{script}"]\n')
         box = object.__new__(doctor.Box)

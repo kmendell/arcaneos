@@ -1,17 +1,17 @@
-<img src="docs/header.svg" alt="t3os" width="100%">
+<img src="docs/header.svg" alt="arcaneOS" width="100%">
 
 > [!WARNING]
 > This is an early alpha release. Use with caution. I'm sorry in advance for all the issues 🙃
 
-## t3os is not for you.
+## arcaneOS is not for you.
 
-It's not for me either. t3os was built for your agents.
+It's not for me either. arcaneOS was built for your agents.
 
-If you only have one computer, you should not use t3os. If you plan to actually open and
-look at the computer that you install this operating system on, you should not use t3os. If
-you want something well maintained externally and reliable, you should not use t3os.
+If you only have one computer, you should not use arcaneOS. If you plan to actually open and
+look at the computer that you install this operating system on, you should not use arcaneOS. If
+you want something well maintained externally and reliable, you should not use arcaneOS.
 
-If you want an actual OS, t3os is not for you. It's literally just a bunch of hacks on top of
+If you want an actual OS, arcaneOS is not for you. It's literally just a bunch of hacks on top of
 Ubuntu 26.04.
 
 If you find yourself frustrated that your agents don't have what they need, that they waste
@@ -20,12 +20,12 @@ everything you want to do, that they're unable to take a screenshot to show you 
 they're doing, that multiple threads often step on each other and cause problems when you
 work in parallel, that your resources aren't being utilized properly because of random
 permission systems that are wasting half of your CPU, that you know your machine could do
-more for your agents and it isn't. If any of that is true, you should give t3os a shot.
+more for your agents and it isn't. If any of that is true, you should give arcaneOS a shot.
 
-To put it simply, t3os is a headless operating system for you. Every image is created based
+To put it simply, arcaneOS is a headless operating system for you. Every image is created based
 on your needs and expectations, and once flashed on a machine, that box is effectively now
 subordinated into your fleet. If you have an old computer sitting around that could be
-running agents, t3os is designed to be the best possible solution for those agents to run,
+running agents, arcaneOS is designed to be the best possible solution for those agents to run,
 assuming you never plan on using the computer for other things.
 
 I personally already run this operating system on half a dozen machines, and it has reduced
@@ -49,9 +49,9 @@ Everything below this was written by my LLMs, not me.
 Codex. Paste this:
 
 ```text
-Set up t3os for me. Run this command, then follow ~/t3os/setup/PLAYBOOK.md:
-sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/pingdotgg/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
-If ~/t3os already exists, use that folder.
+Set up arcaneos for me. Run this command, then follow ~/arcaneos/setup/PLAYBOOK.md:
+sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
+If ~/arcaneos already exists, use that folder.
 ```
 
 The agent looks at how your computer is set up and shows you one short plan. Say "go", and
@@ -65,12 +65,12 @@ each drive that it erases, and has a table of what gets copied to the PC. You ca
 No agent? [Set it up by hand](docs/setup-by-hand.md).
 
 After that, [daily use](docs/daily-use.md) says how to give it work, watch an agent, update
-the PC and [remove t3os](docs/daily-use.md#remove-t3os). [Why agents need this](docs/why.md)
+the PC and [remove arcaneOS](docs/daily-use.md#remove-arcaneos). [Why agents need this](docs/why.md)
 has the longer story.
 
 ## What it does to the PC
 
-- **It erases the disk.** t3os cannot bring back your old system or files. Never use the
+- **It erases the disk.** arcaneOS cannot bring back your old system or files. Never use the
   USB stick to update. It erases the PC again.
 - **It gives agents full control.** They can install programs and change every
   setting. `sudo` needs no password.
@@ -79,7 +79,7 @@ has the longer story.
   connections from the internet. Your own network can open what an agent starts. The
   disk is not encrypted. Read [Security](docs/security.md).
 - **It counts itself once.** After the install, the PC sends us one anonymous "install
-  completed" ping. [See all of it, or turn it off](docs/security.md#what-t3os-sends).
+  completed" ping. [See all of it, or turn it off](docs/security.md#what-arcaneos-sends).
 
 It installs normal Ubuntu 26.04 Server with Claude Code, Codex, [T3 Code](https://t3.codes)
 and the settings that agents need. It is not a new Linux distribution.
@@ -113,7 +113,7 @@ Ultra) and two servers run versions from before 0.0.1.
 
 **Does not work:** ARM processors.
 
-- **t3os updates only with your yes.** An agent tells you about a new release and
+- **arcaneOS updates only with your yes.** An agent tells you about a new release and
   [updates the PC](docs/daily-use.md#updates) if you agree. The disk layout stays.
 - **No rollback.** An update saves the files that it changes. If an agent breaks the
   system, you repair it or install again.
@@ -137,19 +137,19 @@ before you choose a PC.
 
 ## Help
 
-Open an [issue](https://github.com/pingdotgg/t3os/issues). Say which PC you have and
-what its screen shows. In `~/t3os` on your own computer, run
-`bin/t3os-doctor --share t3os` and add what it prints. It hides names and addresses.
+Open an [issue](https://github.com/kmendell/t3os/issues). Say which PC you have and
+what its screen shows. In `~/arcaneos` on your own computer, run
+`bin/arcaneos-doctor --share arcaneos` and add what it prints. It hides names and addresses.
 Report security problems [in private](SECURITY.md).
 
-An agent on the PC can also write the report: ask it to "report this to t3os". It
-shows you the text, and sends it to us [in private](docs/security.md#what-t3os-sends)
+An agent on the PC can also write the report: ask it to "report this to arcaneOS". It
+shows you the text, and sends it to us [in private](docs/security.md#what-arcaneos-sends)
 when you say yes. We cannot answer those.
 
 ## Known catches
 
 Problems that we know about, with checks and commands. **You can point your agent
-here.** The commands run on the PC, for example after `ssh t3os`. We tested them in a
+here.** The commands run on the PC, for example after `ssh arcaneos`. We tested them in a
 virtual machine on 2026-12-20. Where no real hardware was tested, the text says so.
 
 ### MediaTek MT7925 (RZ717) Wi-Fi crashes the PC
@@ -163,15 +163,15 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
   crash also comes while Wi-Fi is only a backup.
 
   ```sh
-  sudo mv /etc/t3os/wifi.yaml /etc/t3os/wifi.yaml.off
-  sudo rm /etc/netplan/61-t3os-wifi.yaml
+  sudo mv /etc/arcaneos/wifi.yaml /etc/arcaneos/wifi.yaml.off
+  sudo rm /etc/netplan/61-arcaneos-wifi.yaml
   sudo netplan apply
   ```
 
   Turn it on again with
-  `sudo mv /etc/t3os/wifi.yaml.off /etc/t3os/wifi.yaml && sudo /usr/local/sbin/t3os-wifi`.
+  `sudo mv /etc/arcaneos/wifi.yaml.off /etc/arcaneos/wifi.yaml && sudo /usr/local/sbin/arcaneos-wifi`.
 
-  If these files do not exist, t3os did not set up Wi-Fi. Something else on the PC did, so
+  If these files do not exist, arcaneOS did not set up Wi-Fi. Something else on the PC did, so
   turn it off there.
 - **If you need Wi-Fi:** [use Linux 7.0](#use-linux-70-instead-of-73). The bug came with
   Linux 7.1. Nobody has tested 7.0 on this card yet.
@@ -240,7 +240,7 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
 
   To turn it on again, delete that link in `disable/` and run
   `sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict`.
-- **Open:** t3os does not turn it off by itself.
+- **Open:** arcaneOS does not turn it off by itself.
 
 ### The PC stays off after a power cut
 
@@ -252,7 +252,7 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
 
 ### The PC does not start with a disk from an older Ubuntu
 
-- **You see:** you connected a disk with an older Ubuntu Server or t3os on it, and now the
+- **You see:** you connected a disk with an older Ubuntu Server or arcaneOS on it, and now the
   PC does not start.
 - **Check:** its screen says `VG name ubuntu-vg is used by VGs`, and the last line counts
   up and says `no limit`.
@@ -271,15 +271,15 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
 
   `lvs` lists what you can mount. Many disks have only `ubuntu-lv`. After this, the disk
   can stay connected, also inside the PC.
-- **Open:** both systems use the name `ubuntu-vg`. A later release can give t3os its own.
+- **Open:** both systems use the name `ubuntu-vg`. A later release can give arcaneOS its own.
 
-### `t3os.local` stops working
+### `arcaneos.local` stops working
 
-- **You see:** the PC does not answer as `t3os.local` after a restart. Its address and
+- **You see:** the PC does not answer as `arcaneos.local` after a restart. Its address and
   Tailscale still work.
 - **Check:** `systemctl status avahi-daemon | grep running` shows the name with a number,
-  such as `[t3os-2.local]`.
-- **Do:** `sudo systemctl restart avahi-daemon`, or use `t3os-2.local` until the next
+  such as `[arcaneos-2.local]`.
+- **Do:** `sudo systemctl restart avahi-daemon`, or use `arcaneos-2.local` until the next
   restart.
 - **Open:** Avahi takes its own packet for another PC with the same name. It is rare. A
   later release can prevent it.
@@ -304,7 +304,7 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
   [admin console](https://login.tailscale.com/admin/machines) and choose **Disable key
   expiry**.
 - **Do, after it:** run
-  `ssh -t -o HostName=t3os.local t3os 'sudo tailscale up --operator=$USER'` on your
+  `ssh -t -o HostName=arcaneos.local arcaneos 'sudo tailscale up --operator=$USER'` on your
   computer, in the same network, and open the link. Then disable the expiry.
 
 ### `apt-get update` fails and names `stonking`
@@ -317,7 +317,7 @@ virtual machine on 2026-12-20. Where no real hardware was tested, the text says 
   the newest version by itself.
 
   ```sh
-  sudo rm /etc/apt/sources.list.d/t3os-kernel.sources /etc/apt/preferences.d/t3os-kernel
+  sudo rm /etc/apt/sources.list.d/arcaneos-kernel.sources /etc/apt/preferences.d/arcaneos-kernel
   sudo apt-get update
   ```
 
@@ -328,7 +328,7 @@ start them over SSH. In T3 Code you choose this for each thread. Look at all oth
 
 ### Use Linux 7.0 instead of 7.3
 
-t3os starts Linux 7.3, because new PCs need it. Ubuntu's own Linux 7.0 is installed too.
+arcaneOS starts Linux 7.3, because new PCs need it. Ubuntu's own Linux 7.0 is installed too.
 
 **Try it.** This counts for one start. `uname -r` then begins with 7.0. The next restart
 goes back to 7.3.
@@ -366,8 +366,8 @@ We tested this only with Ubuntu's package lists, not on a PC with an NVIDIA card
 
 ## License
 
-[MIT](LICENSE). t3os is a set of scripts. Your computer builds the installer from
+[MIT](LICENSE). arcaneOS is a set of scripts. Your computer builds the installer from
 Ubuntu and a file of packages from Ubuntu, GitHub and Tailscale, which comes with each
 release. Your PC downloads Claude Code, Codex, Chrome and the other tools from
-their makers. Their terms apply to you. Ubuntu is a trademark of Canonical. t3os is
+their makers. Their terms apply to you. Ubuntu is a trademark of Canonical. arcaneOS is
 not made or endorsed by Canonical, Anthropic, OpenAI, Google or Tailscale.

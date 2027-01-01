@@ -1,6 +1,6 @@
 # Security
 
-Use t3os on a PC that has nothing else on it. The idea is simple: agents may do
+Use arcaneOS on a PC that has nothing else on it. The idea is simple: agents may do
 everything on this machine, so keep everything else off it.
 
 ## What agents can do
@@ -18,7 +18,7 @@ Never sign in to your email, your bank or your password manager on this PC.
 
 | From | What they reach |
 |---|---|
-| Your home network | SSH, with your key only. The name `t3os.local`. T3 Code, with a pairing code. Each server that listens on all addresses. |
+| Your home network | SSH, with your key only. The name `arcaneos.local`. T3 Code, with a pairing code. Each server that listens on all addresses. |
 | Your tailnet | The same, and the agent screens |
 | The internet | SSH, with your key only, and Tailscale's own port. Most home routers block these too. |
 
@@ -28,9 +28,9 @@ Never sign in to your email, your bank or your password manager on this PC.
 - **T3 Code** accepts connections from your own network and your tailnet, on port 3773.
   Each device needs a pairing code. On your own network the connection is plain HTTP, so
   somebody on the same network could read it. In an office or a dorm, turn this off with
-  `ssh t3os t3 up --no-lan`, and use Tailscale or T3 Connect. Pairing over Tailscale HTTPS
+  `ssh arcaneos t3 up --no-lan`, and use Tailscale or T3 Connect. Pairing over Tailscale HTTPS
   (`t3 pair --tailscale`) puts the PC's full Tailscale name (such as
-  `t3os.your-tailnet.ts.net`) in a public certificate list; people can read the name
+  `arcaneos.your-tailnet.ts.net`) in a public certificate list; people can read the name
   there, but cannot reach the PC.
 - Password login over SSH is off. Login at the PC's own keyboard is locked, unless
   you set a password.
@@ -42,13 +42,13 @@ container with `docker run -p`. The firewall refuses new connections to them fro
 internet, over IPv4 and IPv6. It trusts private addresses. In an office or a dorm, that
 includes other people.
 
-The rules are in `/etc/t3os/firewall.nft` on the PC.
+The rules are in `/etc/arcaneos/firewall.nft` on the PC.
 
 - **To open a port to the internet,** add it to `public_tcp`, for example
   `{ 22, 8080 }`. UDP ports go in `public_udp`. Then run
-  `sudo systemctl reload t3os-firewall`. At home, your router must let the port in too.
-- **To turn the firewall off,** run `sudo systemctl disable --now t3os-firewall`.
-- **To turn it on,** run `sudo systemctl enable --now t3os-firewall`. An update of t3os
+  `sudo systemctl reload arcaneos-firewall`. At home, your router must let the port in too.
+- **To turn the firewall off,** run `sudo systemctl disable --now arcaneos-firewall`.
+- **To turn it on,** run `sudo systemctl enable --now arcaneos-firewall`. An update of arcaneOS
   never does this. If the PC already serves the internet, first add each port that it
   needs. `sudo ss -tulpn` lists them. If SSH uses another port than 22, add that one too.
 - **If devices on your own network cannot open a port,** they may have public addresses.
@@ -60,15 +60,15 @@ The rules are in `/etc/t3os/firewall.nft` on the PC.
 
 The stick, the ISO file and the folder `stick/.cache` hold:
 
-- a separate private SSH host key created by t3os so your computer recognizes the PC (not
+- a separate private SSH host key created by arcaneOS so your computer recognizes the PC (not
   your own SSH key; your private keys stay on your computer)
 - your Wi-Fi password and your Tailscale key, if you gave them
-- a hash of the password for the PC's own keyboard, if you set `T3OS_PASSWORD_HASH`. It is
+- a hash of the password for the PC's own keyboard, if you set `ARCANEOS_PASSWORD_HASH`. It is
   not the password, but whoever has it can try to guess the password.
 
 Keep them private. Do not upload the ISO. When you no longer need the stick, write
 over it. The same secrets are on the computer that made the stick, in
-`~/.config/t3os/secrets` and `~/t3os/stick/.cache`. If you set the hash in `build.env`, it
+`~/.config/arcaneos/secrets` and `~/arcaneos/stick/.cache`. If you set the hash in `build.env`, it
 is there too.
 
 **A reusable Tailscale key on a lost stick opens your tailnet.** Whoever finds it can
@@ -79,7 +79,7 @@ its own copy after it has joined.
 All PCs that you set up from one computer have the same SSH host key. This is how
 `stick/find.sh` knows them. It also means that a person with one of the PCs, or
 with the stick, can pretend to be another one. For separate keys, use another
-`T3OS_HOME` folder for each PC. Export it for every `stick/` script, do not set it only in
+`ARCANEOS_HOME` folder for each PC. Export it for every `stick/` script, do not set it only in
 `build.env` ([Settings](../stick/README.md#settings)).
 
 ## What the PC stores
@@ -98,7 +98,7 @@ your own Claude login stays here. Codex signs in on the PC itself, so `~/.codex/
 is never copied. The plan lists what leaves this computer before you say "go", and
 `stick/build.sh` prints what goes on the USB drive.
 
-## What t3os sends
+## What arcaneOS sends
 
 - **One ping after the install.** When first boot is done, the PC tells
   `ingest.t3.codes`, the server that T3 Code uses, that an install finished. We want to
@@ -111,25 +111,25 @@ is never copied. The plan lists what leaves this computer before you say "go", a
 
   It has nothing about you or the PC. The server sees the IP address of your network, as
   with any request, and does not store it. The PC tries once, and never sends it again.
-  To turn it off, set `T3OS_INSTALL_PING=0` or `DO_NOT_TRACK=1` when you make the stick:
+  To turn it off, set `ARCANEOS_INSTALL_PING=0` or `DO_NOT_TRACK=1` when you make the stick:
   as an environment variable, or as a line in `build.env`.
-- **Reports, only with your yes.** When an agent has a problem with t3os, it can write a
-  report with `t3os feedback`. The agent must show you the whole text and wait for your yes. The
+- **Reports, only with your yes.** When an agent has a problem with arcaneOS, it can write a
+  report with `arcaneos feedback`. The agent must show you the whole text and wait for your yes. The
   rule is an instruction to the agent, not a lock: agents have `sudo` here. A report
   has the agent's description, which can include log lines, the kind of problem, and the
-  part of t3os that it is about. It has the t3os version now and at the install, each with
+  part of arcaneOS that it is about. It has the arcaneOS version now and at the install, each with
   its commit and whether it had local changes, and the number of updates. It also has the
   model of the PC, the kernel, the names of failed checks, and a time and a random ID for
   the report. It has no name, address or ID of you or the PC, and the command masks what
   looks like one. It goes to `ingest.t3.codes` too. Copies stay in
-  `~/.local/state/t3os/feedback`.
+  `~/.local/state/arcaneos/feedback`.
 - **The newest release.** Once a day, when an agent session starts, the PC asks GitHub
   which release is the newest. GitHub sees the IP address of your network, as with any
-  download. The command also asks when someone runs `t3os info`, `guide` or `update`.
-- **The doctor's requests.** When someone runs `t3os doctor`, or `bin/t3os-doctor` from
+  download. The command also asks when someone runs `arcaneos info`, `guide` or `update`.
+- **The doctor's requests.** When someone runs `arcaneos doctor`, or `bin/arcaneos-doctor` from
   another computer, the PC asks GitHub for the newest release. To check its clock, it also
   asks `www.google.com` for the time, or `www.cloudflare.com` if that does not work. These
-  servers see the IP address of your network too. A new `t3os feedback` draft also runs the
+  servers see the IP address of your network too. A new `arcaneos feedback` draft also runs the
   doctor, so these requests happen before your yes. They contain nothing from the report.
 - **Background checks.** The PC sets its clock with the time servers of Ubuntu and
   Cloudflare. Each hour it updates Claude Code and Codex. Every 2 minutes it pings your
@@ -138,7 +138,7 @@ is never copied. The plan lists what leaves this computer before you say "go", a
   `archive.ubuntu.com` if that does not work. It asks `pkgs.tailscale.com` for the time too,
   or `www.cloudflare.com` if that does not work. The servers see the IP address of your
   network too. Package updates and installers are under
-  [What t3os changes in Ubuntu](#what-t3os-changes-in-ubuntu).
+  [What arcaneOS changes in Ubuntu](#what-arcaneos-changes-in-ubuntu).
 
 T3 Code, Claude Code, Codex and Chrome have their own rules.
 
@@ -154,10 +154,10 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
    that was on the PC.
 5. Remove the PC in T3 Code under **Settings → Environments**.
 6. Change your Wi-Fi password if the stick had it.
-7. If you set `T3OS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
-   you still have, run `ssh -t t3os 'sudo passwd $USER'`.
+7. If you set `ARCANEOS_PASSWORD_HASH`, change that password everywhere you use it. On a PC that
+   you still have, run `ssh -t arcaneos 'sudo passwd $USER'`.
 
-## What t3os changes in Ubuntu
+## What arcaneOS changes in Ubuntu
 
 - It allows unprivileged user namespaces, which Ubuntu blocks. Browsers need them
   for their own sandbox.
@@ -166,24 +166,24 @@ T3 Code, Claude Code, Codex and Chrome have their own rules.
 - It adds the package sources of Tailscale, GitHub CLI and Google Chrome, and
   installs their updates each day.
 - The packages of Ubuntu, GitHub CLI and Tailscale come already installed, in one file of
-  the release, `t3os-packages.squashfs`. The Release workflow on GitHub builds it from
-  their package sources, and `t3os-packages.txt` in the release lists what is inside.
+  the release, `arcaneos-packages.squashfs`. The Release workflow on GitHub builds it from
+  their package sources, and `arcaneos-packages.txt` in the release lists what is inside.
   `stick/build.sh` accepts the file only if it has the hash in `stick/layer.sha256`. To
   check that it is the file of the release:
 
   ```sh
-  gh release verify-asset "v$(sed -n 's/^version=//p' ~/t3os/VERSION)" \
-    ~/t3os/stick/.cache/t3os-packages.squashfs --repo pingdotgg/t3os
+  gh release verify-asset "v$(sed -n 's/^version=//p' ~/arcaneos/VERSION)" \
+    ~/arcaneos/stick/.cache/arcaneos-packages.squashfs --repo kmendell/t3os
   ```
 
-  If you do not want it, set `T3OS_LAYER=none` when you make the stick. The PC then
+  If you do not want it, set `ARCANEOS_LAYER=none` when you make the stick. The PC then
   downloads the packages itself.
 - It turns off sleep, runs the processor at full speed, restarts after a kernel
   crash, prefers IPv4, and removes snap. On a laptop it stops charging at 80%.
 - First boot runs the installers of Claude Code, Codex, T3 Code and some dev
-  tools from their own websites. t3os does not check what is in them.
+  tools from their own websites. arcaneOS does not check what is in them.
 
-t3os collects no usage data. It only [counts installs](#what-t3os-sends). Ubuntu and the
+arcaneOS collects no usage data. It only [counts installs](#what-arcaneos-sends). Ubuntu and the
 tools on it have their own rules, for example [T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/telemetry.md).
 
 ## Report a security problem

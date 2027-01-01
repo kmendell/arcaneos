@@ -2,7 +2,7 @@
 # Draws the installer's screen, so nobody has to read its log. It has its own virtual
 # terminal. The log stays on the first one (Alt+F1).
 #
-#   screen.sh step N                        1 disks, 2 Ubuntu, 3 t3os, 4 restart
+#   screen.sh step N                        1 disks, 2 Ubuntu, 3 arcaneos, 4 restart
 #   screen.sh stop CODE TITLE TEXT [DO]...  yellow: nothing broke, the user has to act
 #   screen.sh failed                        red: the error-commands of autoinstall.yaml
 #   screen.sh detail                        prints what step 2 does right now
@@ -12,13 +12,13 @@
 set -u
 here=$(dirname "$0")
 tty=${TERMINAL:-/dev/tty8}
-run=${STATE:-/run/t3os}
+run=${STATE:-/run/arcaneos}
 mkdir -p "$run"
 esc=$(printf '\033')
 off="${esc}[0m" bold="${esc}[1m" gray="${esc}[90m" green="${esc}[92m" pink="${esc}[95m"
 yellow_bar="${esc}[30;43m" red_bar="${esc}[97;41m" pink_bar="${esc}[97;45m"
 
-release=$("$here/root/usr/local/lib/t3os/release" "$here/history.jsonl" 2>/dev/null)
+release=$("$here/root/usr/local/lib/arcaneos/release" "$here/history.jsonl" 2>/dev/null)
 # Only ASCII, so that a byte is a column when `step` cuts a long name.
 disk=$(cat "$run/disk" 2>/dev/null | LC_ALL=C tr -cd ' -~')
 at=$(cat "$run/step" 2>/dev/null || echo 1)
@@ -26,7 +26,7 @@ at=$(cat "$run/step" 2>/dev/null || echo 1)
 bar() { printf '%s\n' "$1$(printf '%-76s' "")$off" "$1$(printf '  %-74s' "$2")$off" "$1$(printf '%-76s' "")$off" ''; }
 text() { printf '%s\n' "$1" | fold -s -w 72 | sed 's/^/  /'; }
 show() { # clears the screen and draws stdin on it
-  { printf '%s\n' "${esc}[H${esc}[2J${esc}[?25l" "  ${pink}${bold}t3os$off  ${gray}$release$off" ''; cat; } >"$tty" 2>/dev/null
+  { printf '%s\n' "${esc}[H${esc}[2J${esc}[?25l" "  ${pink}${bold}arcaneos$off  ${gray}$release$off" ''; cat; } >"$tty" 2>/dev/null
   # Without a screen there is nothing to switch, for example with a serial console only.
   [ "$tty" != /dev/tty8 ] || chvt 8 2>/dev/null || true
 }
@@ -64,7 +64,7 @@ detail() {
   if grep -q ' /target ' "${MOUNTS:-/proc/mounts}" && pgrep -x rsync >/dev/null; then
     : >"$run/copied"
     layers=${CASPER:-/cdrom/casper}/ubuntu-server-minimal
-    ls -ln "$layers.squashfs" "$layers.ubuntu-server.squashfs" "$layers.ubuntu-server.t3os.squashfs" 2>/dev/null |
+    ls -ln "$layers.squashfs" "$layers.ubuntu-server.squashfs" "$layers.ubuntu-server.arcaneos.squashfs" 2>/dev/null |
       awk -v kib="$(df -Pk /target | awk 'NR == 2 { print $3 }')" '{ all += $5 * 2 }
         END { now = kib * 1024; if (all < now) all = now
           printf "Copying files: %.1f of about %.1f GB\n", now / 1e9, all / 1e9 }'
@@ -82,7 +82,7 @@ step)
   i=0
   {
     [ "$2" = 4 ] && bar "$pink_bar" "INSTALLED. IT RESTARTS NOW" || bar "$pink_bar" "INSTALLING"
-    for name in "Check the disks" "Install Ubuntu${disk:+ on $disk}" "Add t3os" "Restart"; do
+    for name in "Check the disks" "Install Ubuntu${disk:+ on $disk}" "Add arcaneos" "Restart"; do
       i=$((i + 1))
       # A line of more than 80 columns moves the line for `detail`.
       [ ${#name} -le 70 ] || name="$(printf '%.67s' "$name")..."
@@ -139,13 +139,13 @@ failed)
   case $at in
   1) code=CHECK-FAILED part="while it checked the disks" ;;
   2) code=UBUNTU-FAILED part="while it installed Ubuntu" ;;
-  *) code=T3OS-FAILED part="while it added t3os" ;;
+  *) code=ARCANEOS-FAILED part="while it added arcaneos" ;;
   esac
   callout "$red_bar" "$code" "THE INSTALL FAILED" "The installer broke $part. The last error was:
 
 ${reason:-No error text. The log has the details.}" \
     "Press Ctrl+Alt+Del to restart, and try once more." \
-    "Does it stop here again? Give a photo of this screen to your agent, or open an issue: github.com/pingdotgg/t3os/issues"
+    "Does it stop here again? Give a photo of this screen to your agent, or open an issue: github.com/kmendell/t3os/issues"
   ;;
 *)
   echo "usage: screen.sh step N | stop CODE TITLE TEXT [DO]... | failed" >&2

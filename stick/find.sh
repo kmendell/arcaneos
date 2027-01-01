@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Finds t3os boxes built on this machine: hosts whose SSH host key is the one
+# Finds arcaneos boxes built on this machine: hosts whose SSH host key is the one
 # build.sh put on the stick. Asks the Tailscale peers and every address in this
 # machine's /24 LAN for their SSH host key. Prints one line per box: address, then
 # how it was found (tailscale <name>, or lan). Exits 1 when it finds none.
 #   stick/find.sh            tailnet, then LAN
 #   stick/find.sh --lan      LAN only
-# Then: ssh -o UserKnownHostsFile=~/.config/t3os/known_hosts <user>@<address>
+# Then: ssh -o UserKnownHostsFile=~/.config/arcaneos/known_hosts <user>@<address>
 # (find.sh writes that file: it trusts the build's host key for any address).
 set -euo pipefail
-keys=${T3OS_HOME:-$HOME/.config/t3os}
+keys=${ARCANEOS_HOME:-$HOME/.config/arcaneos}
 pub=$keys/ssh_host_ed25519_key.pub
 [[ -s $pub ]] || { echo "find: no $pub; build a stick first" >&2; exit 2; }
 want=$(awk '{ print $2 }' "$pub")
@@ -43,5 +43,5 @@ fi
 awk '{ print $1 }' "$tmp/candidates" | sort -u |
   ssh-keyscan -T 3 -t ed25519 -f - 2>/dev/null | awk -v k="$want" '$3 == k { print $1 }' |
   sort -u >"$tmp/found" || true # it fails when no host answers
-[[ -s $tmp/found ]] || { echo "find: no t3os box yet. The box's screen shows its address; try ssh <user>@<address>" >&2; exit 1; }
+[[ -s $tmp/found ]] || { echo "find: no arcaneos box yet. The box's screen shows its address; try ssh <user>@<address>" >&2; exit 1; }
 grep -F -w -f "$tmp/found" "$tmp/candidates" | sort -u -k1,1

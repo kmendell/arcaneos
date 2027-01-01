@@ -1,11 +1,11 @@
 # Contributing
 
-t3os is small on purpose.
+arcaneOS is small on purpose.
 
 We are much more bottlenecked by review capacity than we are creativity, tokens or code. It
 takes more effort to review a PR than it does to create one in the vast majority of cases.
 
-So who should contribute? People who run t3os and hit a specific bug themselves.
+So who should contribute? People who run arcaneOS and hit a specific bug themselves.
 
 Things we are explicitly NOT interested in (and we will close):
 
@@ -17,16 +17,16 @@ Things we are explicitly NOT interested in (and we will close):
 
 In case we haven't made this clear: The reason to contribute is fixing bugs. If you want
 anything from the list above, ask first in
-[Ideas discussions](https://github.com/pingdotgg/t3os/discussions/categories/ideas). You are
+[Ideas discussions](https://github.com/kmendell/t3os/discussions/categories/ideas). You are
 free to fork.
 
 ## The best way to help
 
 **Bug reports are the best help.** Use the
-[issue form](https://github.com/pingdotgg/t3os/issues/new/choose), and say which PC you have.
+[issue form](https://github.com/kmendell/t3os/issues/new/choose), and say which PC you have.
 If we ask for more information and get no reply in 7 days, the issue is closed.
 
-An agent on the PC can also send `t3os feedback`. That is private and anonymous, so we cannot
+An agent on the PC can also send `arcaneos feedback`. That is private and anonymous, so we cannot
 answer it. Open an issue if you want an answer.
 
 Then help us find things we can close.
@@ -47,7 +47,7 @@ rules can still be closed. We do not owe a review or a merge.
 ### Fix a bug
 
 A PR must fix a bug. A crash, a regression, a real performance problem, and wrong docs are bugs.
-A change to how t3os behaves is a feature, even when the PR calls it a fix.
+A change to how arcaneOS behaves is a feature, even when the PR calls it a fix.
 
 A small fix for an obvious bug needs no issue. For a larger fix, link the issue that shows the
 bug. A maintainer can ask you to open a PR that is not a bug fix. Link the request.
@@ -110,9 +110,9 @@ A change to `stick/layer.sh` or to the package lists also needs the test with a 
 
 ```sh
 stick/layer.sh
-T3OS_LAYER=$PWD/stick/.cache/t3os-packages.squashfs tests/vm-install.sh
+ARCANEOS_LAYER=$PWD/stick/.cache/arcaneos-packages.squashfs tests/vm-install.sh
 ```
 
 The Release workflow builds the layer in the same way, tests it, and publishes that file.
 
-`main` can be broken. People install the [newest release](https://github.com/pingdotgg/t3os/releases/latest).
+`main` can be broken. People install the [newest release](https://github.com/kmendell/t3os/releases/latest).
