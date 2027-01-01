@@ -1,4 +1,4 @@
-# Ubuntu autoinstall for a t3os box. build.sh puts it at the ISO root, and the
+# Ubuntu autoinstall for an arcaneOS box. build.sh puts it at the ISO root, and the
 # `autoinstall` kernel flag in grub.cfg starts it without a prompt.
 # By default early.sh stops on partitions or filesystem signatures. It also picks the
 # disk.
@@ -32,7 +32,7 @@ storage:
   grub: {update_nvram: true}
 # build.sh fills in the @...@ values. First boot sets the real host name.
 identity:
-  hostname: t3os
+  hostname: arcaneos
   username: @USER@
   realname: @NAME@
   # SSH takes keys only. late.sh locks this password unless the build set one.
@@ -43,12 +43,12 @@ ssh:
 codecs: {install: false}
 drivers: {install: false}
 oem: {install: false}
-# Only t3os.erase may overwrite partitions or filesystem signatures.
+# Only arcaneos.erase may overwrite partitions or filesystem signatures.
 early-commands:
-  - sh /cdrom/t3os/early.sh
+  - sh /cdrom/arcaneos/early.sh
 late-commands:
-  - sh /cdrom/t3os/late.sh
+  - sh /cdrom/arcaneos/late.sh
 # Says in plain words what broke. screen.sh draws all screens of the install.
 error-commands:
-  - sh /cdrom/t3os/screen.sh failed
+  - sh /cdrom/arcaneos/screen.sh failed
 shutdown: reboot

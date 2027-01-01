@@ -16,14 +16,14 @@ First install the tools that you need:
 - **Fedora:** run `sudo dnf install xorriso`.
 - **Arch:** run `sudo pacman -S libisoburn`.
 
-Then get t3os:
+Then get arcaneOS:
 
 ```sh
-sh -c 'd=$(mktemp -d ~/.t3os.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/t3os.tar.gz | tar xzf - -C "$d" && mv "$d/t3os" ~ && rmdir "$d"'
-cd ~/t3os
+sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
+cd ~/arcaneos
 ```
 
-If you have an old `~/t3os` folder, rename it first. Old files must not get into the
+If you have an old `~/arcaneos` folder, rename it first. Old files must not get into the
 installer.
 
 If `~/.ssh/id_ed25519.pub` does not exist, make a key with
@@ -32,27 +32,28 @@ If `~/.ssh/id_ed25519.pub` does not exist, make a key with
 
 ## 2. Write the settings
 
-Make the file `~/.config/t3os/build.env`:
+Make the file `~/.config/arcaneos/build.env`:
 
 ```sh
-mkdir -p ~/.config/t3os/secrets && chmod -R go= ~/.config/t3os
-cat > ~/.config/t3os/build.env <<'EOF'
+mkdir -p ~/.config/arcaneos/secrets && chmod -R go= ~/.config/arcaneos
+cat > ~/.config/arcaneos/build.env <<'EOF'
 SSH_KEYS_FILE=~/.ssh/id_ed25519.pub
-T3OS_HOSTNAME=t3os
+ARCANEOS_HOSTNAME=arcaneos
 EOF
 ```
 
-Change `t3os` to a name for this PC, such as `minisforum-1`. Each PC needs its own name. The
-examples below say `t3os`, so use your name there too.
+Change `arcaneos` to a name for this PC, such as `minisforum-1`. Each PC needs its own name. The
+examples below say `arcaneos`, so use your name there too.
 
 This is enough. The PC needs an Ethernet cable. The login name on the PC is your login name
 on this computer. Add lines for more:
 
 | Line | What it does |
 |---|---|
-| `T3OS_USER=sam` | Another login name |
-| `T3OS_TIMEZONE=Europe/Berlin` | Another time zone |
-| `TS_AUTHKEY_FILE=~/.config/t3os/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
+| `ARCANEOS_USER=sam` | Another login name |
+| `ARCANEOS_TIMEZONE=Europe/Berlin` | Another time zone |
+| `ARCANEOS_IP_TEMPLATE=192.168.1.50/24` | The installer shows this address when it asks for a fixed one |
+| `TS_AUTHKEY_FILE=~/.config/arcaneos/secrets/tailscale` | Joins your tailnet with a [Tailscale auth key](https://login.tailscale.com/admin/settings/keys) |
 
 Make a Tailscale key that is **not** reusable. It works once, so nobody can use it
 again if you lose the stick.
@@ -68,10 +69,10 @@ All settings are at the top of [`stick/build.sh`](../stick/build.sh).
 ## 3. Make the stick
 
 ```sh
-T3OS_CONFIG=~/.config/t3os/build.env stick/build.sh
+ARCANEOS_CONFIG=~/.config/arcaneos/build.env stick/build.sh
 ```
 
-The first time, this downloads about 4 GB: Ubuntu, and the packages that t3os adds. If it
+The first time, this downloads about 4 GB: Ubuntu, and the packages that arcaneOS adds. If it
 says that it could not get the packages, the stick still works, and the PC downloads them
 in step 4. It ends with `built ... (build <id>)`.
 Write down the ID.
@@ -104,40 +105,42 @@ It asks for the password of your computer. Wait for `wrote and verified`.
 5. If the disk is empty, the install starts after 5 seconds. If not, it stops and
    names the disk. Then restart, press a key during the countdown, and choose the
    entry with **ERASE**. It works only with one internal disk.
-6. The PC installs for about 5 minutes and restarts. Take out the stick when the screen
+6. The screen asks if you want a fixed IP address. Press a key to type it. Without a key press,
+   the PC goes on after 60 seconds, and your router picks the address.
+7. The PC installs for about 5 minutes and restarts. Take out the stick when the screen
    goes black, not before. If you pull it out earlier, the install stops with an error.
-7. It now downloads and installs the tools. This usually takes 5 to 15 minutes,
+8. It now downloads and installs the tools. This usually takes 5 to 15 minutes,
    longer on a slow network (10 to 30 minutes without the package layer). The screen
    shows each step. At the end it says `ready`, and the PC restarts one more time.
    Wait for that.
-8. If you want the PC to start by itself after a power cut, open its firmware settings
+9. If you want the PC to start by itself after a power cut, open its firmware settings
    now and turn on "restore on AC power loss" or a similar setting.
 
 ## 5. Connect
 
-To follow first boot from your computer, run `stick/wait.sh <user> <build-id> t3os`
+To follow first boot from your computer, run `stick/wait.sh <user> <build-id> arcaneos`
 with the build ID from step 3. It prints `ready: <address>` when the PC is done.
 Or run `stick/find.sh` once the PC is ready to get its address.
 
-Add this to `~/.ssh/config` (if an entry for `t3os` exists, change it; `ssh` uses
+Add this to `~/.ssh/config` (if an entry for `arcaneos` exists, change it; `ssh` uses
 only the first match):
 
 ```text
-Host t3os
+Host arcaneos
   HostName <address>
   User <user>
-  UserKnownHostsFile ~/.config/t3os/known_hosts
+  UserKnownHostsFile ~/.config/arcaneos/known_hosts
 ```
 
-The address can change. `t3os.local` is often better on your own network. With
-Tailscale, use `t3os`.
+The address can change. `arcaneos.local` is often better on your own network. With
+Tailscale, use `arcaneos`.
 
 Before step 6, and again if you change `HostName` to the Tailscale name, confirm
 both the hostname and the build ID from step 3 (an old PC can hold the name or
 address, and all PCs from this computer share one SSH host key):
 
 ```sh
-ssh t3os 'hostname; cat /etc/t3os/build-id'
+ssh arcaneos 'hostname; cat /etc/arcaneos/build-id'
 ```
 
 ## 6. Finish
@@ -145,27 +148,27 @@ ssh t3os 'hostname; cat /etc/t3os/build-id'
 Set up the agent screens:
 
 ```sh
-stick/desktop.sh t3os
+stick/desktop.sh arcaneos
 ```
 
 Sign in to what you use. Each command prints a link or a code. Open it in the
 browser on your computer.
 
 ```sh
-ssh -t t3os claude auth login
-ssh -t t3os codex login --device-auth
-ssh -t t3os gh auth login --hostname github.com --git-protocol ssh --web
+ssh -t arcaneos claude auth login
+ssh -t arcaneos codex login --device-auth
+ssh -t arcaneos gh auth login --hostname github.com --git-protocol ssh --web
 ```
 
 If OpenAI refuses device code login for Codex, turn on device code login in your ChatGPT
 security settings (or workspace permissions), or run
-`ssh -L 1455:localhost:1455 t3os codex login` and open the link it prints on this
+`ssh -L 1455:localhost:1455 arcaneos codex login` and open the link it prints on this
 computer. Do not copy `~/.codex/auth.json` from another computer.
 
 If you use GitHub, also set the name for your commits:
 
 ```sh
-ssh t3os 'git config --global user.name "Your Name"; git config --global user.email you@example.com'
+ssh arcaneos 'git config --global user.name "Your Name"; git config --global user.email you@example.com'
 ```
 
 ## 7. Add the PC to T3 Code
@@ -174,9 +177,9 @@ Choose one:
 
 | How you want to reach it | Command |
 |---|---|
-| Tailscale | `ssh t3os t3 pair --tailscale` |
-| [T3 Connect](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md): from anywhere, with a T3 account | `ssh t3os t3 connect --for you@example.com` |
-| Your own network only | `ssh t3os 't3 up --lan --yes; sleep 10; t3 pair'` |
+| Tailscale | `ssh arcaneos t3 pair --tailscale` |
+| [T3 Connect](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md): from anywhere, with a T3 account | `ssh arcaneos t3 connect --for you@example.com` |
+| Your own network only | `ssh arcaneos 't3 up --lan --yes; sleep 10; t3 pair'` |
 
 - **T3 Connect** prints a code. In T3 Code, open your account menu, then **T3
   Connect**, and approve the same code. Check your email address in the command.
@@ -189,7 +192,7 @@ Choose one:
   it as a password and do not share it.
 - **Tailscale** needs MagicDNS and HTTPS certificates. Turn both on at
   <https://login.tailscale.com/admin/dns>. HTTPS certificates put the PC's full Tailscale
-  name (such as `t3os.your-tailnet.ts.net`) in a public certificate list; people can read
+  name (such as `arcaneos.your-tailnet.ts.net`) in a public certificate list; people can read
   the name there, but cannot reach the PC. Then open the PC in the
   [admin console](https://login.tailscale.com/admin/machines) and choose **Disable key
   expiry**. If you do not, the PC leaves your tailnet after 180 days.
@@ -197,24 +200,24 @@ Choose one:
 ## 8. Check
 
 ```sh
-bin/t3os-doctor t3os
+bin/arcaneos-doctor arcaneos
 ```
 
 Run the check for each agent you signed in to in step 6.
 
-- For Claude Code, run `ssh t3os 'claude -p "Reply with only: ok" </dev/null'`.
-- For Codex, run `ssh t3os 'codex exec --skip-git-repo-check "Reply with only: ok" </dev/null'`.
+- For Claude Code, run `ssh arcaneos 'claude -p "Reply with only: ok" </dev/null'`.
+- For Codex, run `ssh arcaneos 'codex exec --skip-git-repo-check "Reply with only: ok" </dev/null'`.
 
 [Known catches](../README.md#the-doctor-prints-warnings-on-a-healthy-pc) explains the
 warnings that are normal.
 Now write over the USB drive, or keep it in a safe place. It holds the keys of
-your PC. The same secrets are on your computer, in `~/.config/t3os/secrets` and
-`~/t3os/stick/.cache`. Delete these two folders if you do not plan another PC.
+your PC. The same secrets are on your computer, in `~/.config/arcaneos/secrets` and
+`~/arcaneos/stick/.cache`. Delete these two folders if you do not plan another PC.
 
 ## Try it in a virtual machine
 
-You can look at t3os before you erase a PC. Do steps 1 to 3, but do not write the USB
-drive. The installer is the file `stick/.cache/t3os-*.iso`.
+You can look at arcaneOS before you erase a PC. Do steps 1 to 3, but do not write the USB
+drive. The installer is the file `stick/.cache/arcaneos-*.iso`.
 
 Make a virtual machine on a computer with an Intel or AMD processor:
 

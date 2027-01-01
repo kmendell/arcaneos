@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Merges the newest t3os into this branch, with the names of arcaneOS.
+
+  bin/sync-upstream [COMMIT]     default: main of github.com/pingdotgg/t3os
+
+arcaneOS is a fork of t3os. This first gives the files of t3os our names, in a commit of its
+own, and then merges that commit. So Git compares renamed files with renamed files, and only
+real differences conflict. It pushes nothing. To undo the merge: git reset --merge ORIG_HEAD
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SUBJECT = "chore: t3os {} with the names of arcaneOS"
+NAME = re.compile(
+    r"(?:pingdotgg|kmendell)(?P<slash>/|%2F)t3os\b"  # the address of the repo
+    r"|t3os\.(?:dev|feedback|install_completed)\b"  # the site and the events of t3os stay
+    r"|(?P<article>\b[Aa] `?)?(?P<name>t3os|T3OS)")
+PROSE = re.compile(r"(?<![\w/.~@-])(?P<article>\b[Aa] )?t3os(?![\w/-]|\.\w)")
+
+
+def new_name(match):
+    if match["slash"]:
+        return f"kmendell{match['slash']}t3os"
+    if not match["name"]:
+        return match[0]
+    return (match["article"] or "").replace("a ", "an ").replace("A ", "An ") + ("ARCANEOS" if match["name"] == "T3OS" else "arcaneos")
+
+
+def markdown(text):
+    """The name is arcaneOS in text, and arcaneos in code, because it is a command or a path there."""
+    lines, fenced = [], False
+    for line in text.splitlines(keepends=True):
+        fence = line.lstrip(" >").startswith("```")
+        fenced ^= fence
+        if not fenced and not fence and not line.startswith("    "):
+            parts = re.split(r"(`[^`]*`|\]\([^)]*\))", line)
+            parts[::2] = [PROSE.sub(lambda m: (m["article"] or "").replace("a ", "an ").replace("A ", "An ") + "arcaneOS", part)
+                          for part in parts[::2]]
+            line = "".join(parts)
+        lines.append(line)
+    return "".join(lines)
+
+
+def rename(root):
+    shutil.rmtree(root / "site", ignore_errors=True)  # t3os.dev
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True, text=True).stdout.split("\0")
+    for name in filter(None, files):
+        old, new = root / name, root / name.replace("t3os", "arcaneos")
+        if not old.is_file():
+            continue
+        data = old.read_bytes()
+        if b"\0" not in data and name != "LICENSE":
+            text = data.decode()
+            old.write_bytes(NAME.sub(new_name, markdown(text) if name.endswith(".md") else text).encode())
+        new.parent.mkdir(parents=True, exist_ok=True)
+        old.rename(new)
+
+
+def git(*args, cwd=None):
+    return subprocess.run(["git", *map(str, args)], cwd=cwd, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def renamed(commit):
+    """A commit with the files of this commit of t3os, after the last one like it."""
+    last = git("log", "-1", "--format=%H", "--grep=^" + SUBJECT.format("[0-9a-f]*") + "$")
+    with tempfile.TemporaryDirectory(dir=git("rev-parse", "--absolute-git-dir")) as tmp:
+        tree = Path(tmp, "t3os")
+        git("worktree", "add", "--quiet", "--detach", tree, commit)
+        try:
+            rename(tree)
+            git("add", "-A", cwd=tree)
+            return git("commit-tree", git("write-tree", cwd=tree), *(["-p", last] if last else []), "-p", commit,
+                       "-m", SUBJECT.format(commit[:12]))
+        finally:
+            git("worktree", "remove", "--force", tree)
+
+
+if __name__ == "__main__":
+    if git("status", "--porcelain"):
+        sys.exit("sync-upstream: commit your changes first")
+    if len(sys.argv) < 2:
+        git("fetch", "--quiet", "--no-tags", "https://github.com/pingdotgg/t3os.git", "main")
+    wanted = git("rev-parse", f"{sys.argv[1]}^{{commit}}" if len(sys.argv) > 1 else "FETCH_HEAD")
+    if subprocess.run(["git", "merge-base", "--is-ancestor", wanted, "HEAD"]).returncode == 0:
+        sys.exit("sync-upstream: nothing new")
+    sys.exit(subprocess.run(["git", "merge", "-m", f"chore: merge t3os {wanted[:12]}", renamed(wanted)]).returncode)

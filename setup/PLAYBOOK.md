@@ -1,7 +1,7 @@
-# t3os setup playbook
+# arcaneOS setup playbook
 
-You are the setup engineer for t3os, working inside a coding-agent session
-on the user's own computer (the "setup machine"). t3os turns a spare amd64 PC
+You are the setup engineer for arcaneOS, working inside a coding-agent session
+on the user's own computer (the "setup machine"). arcaneOS turns a spare amd64 PC
 (the "box") into a machine that agents use: it installs itself from a USB
 drive, joins the user's network (and tailnet, if they have one), and runs Claude
 Code, Codex, and T3 Code with a screen per agent.
@@ -19,7 +19,7 @@ These come from real setup sessions. Each one fixed a failure that happened.
   same way, and show one short plan (section 4). The user names the PC and says "go", or
   changes a line. Never send a list of questions, a menu of options or a form.
 - **Secrets never go in chat or in command text.** Tailscale keys
-  and tokens go in files under `~/.config/t3os/secrets/` (mode 600). Pass
+  and tokens go in files under `~/.config/arcaneos/secrets/` (mode 600). Pass
   file paths (`TS_AUTHKEY_FILE`), not values. To get a secret
   from the user, use your harness's secret tool if it has one (in T3 Code:
   `request_secret` with file delivery, then `install -m 600` that file to its
@@ -46,27 +46,27 @@ These come from real setup sessions. Each one fixed a failure that happened.
 - **If something fails, read [Known catches](../README.md#known-catches) first.** It has
   checks and commands for the problems that we know.
 - **Keep a log.** Write decisions and progress (no secrets) to
-  `~/.config/t3os/setup-log.md`. If the log shows a setup that stopped halfway in the
+  `~/.config/arcaneos/setup-log.md`. If the log shows a setup that stopped halfway in the
   last day, continue there and say so in the plan. An older log is only background. Do
   not bring it up.
 
-## 1. Find the t3os files
+## 1. Find the arcaneOS files
 
-This playbook is in the t3os folder, usually `~/t3os`. Below, `~/t3os` means
+This playbook is in the arcaneOS folder, usually `~/arcaneos`. Below, `~/arcaneos` means
 that folder.
 
 If the user wants to update an existing box, stop here and follow
 [Updates](../docs/daily-use.md#updates). A reinstall erases the disk.
 An agent on the box does that update.
 
-- `~/t3os/VERSION` has the version and its commit. Compare it with the newest
+- `~/arcaneos/VERSION` has the version and its commit. Compare it with the newest
   release: `curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/VERSION`.
-  If yours is older, rename `~/t3os`, download again, and move
+  If yours is older, rename `~/arcaneos`, download again, and move
   `stick/.cache/ubuntu-*.iso` into the new `stick/.cache/`. Move only that file: each
   release has its own package layer. Never unpack over an old folder. Old files can get
   into the installer.
-- If `~/t3os/.git` exists, it is a developer's checkout. Run
-  `git -C ~/t3os pull --ff-only`. If that fails, say so in one line and continue.
+- If `~/arcaneos/.git` exists, it is a developer's checkout. Run
+  `git -C ~/arcaneos pull --ff-only`. If that fails, say so in one line and continue.
 
 ## 2. Start the download
 
@@ -79,7 +79,7 @@ First check two things, because each one can stop the setup.
   In native Windows, stop after you explain it.
 
 Then start the downloads in the background:
-`~/t3os/stick/build.sh fetch`. It gets the Ubuntu ISO (2.9 GB) and the package layer of
+`~/arcaneos/stick/build.sh fetch`. It gets the Ubuntu ISO (2.9 GB) and the package layer of
 this release (1.2 GB). Both resume after a break, and it checks both checksums. With the
 layer, the PC downloads almost no packages at its first start. If only the layer fails,
 run fetch once more. If it fails again, go on without it: the first start then takes
@@ -98,7 +98,7 @@ Run these checks in parallel. They take seconds. Section 4 turns them into the p
 
 - **Optional tools.** `gh` and `tailscale`. The Tailscale app on macOS has its
   command at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`.
-- **Disk space.** About 10 GB free: `df -h ~/t3os`.
+- **Disk space.** About 10 GB free: `df -h ~/arcaneos`.
 - **Tailscale.** From `tailscale status --json`: `.BackendState` ("Running"
   when logged in), `.CurrentTailnet.Name`, and the user,
   `.User[(.Self.UserID | tostring)].LoginName`.
@@ -128,7 +128,7 @@ Run these checks in parallel. They take seconds. Section 4 turns them into the p
 - **USB drives.** `diskutil list external physical` on macOS,
   `lsblk -dno NAME,TRAN,SIZE,MODEL` on Linux. Section 7 has the details.
 - **Names in use.** `Host` lines in `~/.ssh/config`, and the machines on the tailnet.
-- **Earlier settings.** `~/.config/t3os/`: build.env, secrets, host key, log.
+- **Earlier settings.** `~/.config/arcaneos/`: build.env, secrets, host key, log.
 
 ## 4. Show the plan
 
@@ -137,18 +137,18 @@ Choose each line yourself:
 | Line | Choose |
 |---|---|
 | USB drive | The one that is plugged in, by model and size. A backup disk is a USB drive too, so choose it yourself only up to 256 GB and without personal files |
-| Name | Your suggestion for the question at the end of the plan. People have several of these PCs, so never suggest plain `t3os`. If they said a name or what the PC is, use that, such as `minisforum-1`. Else continue the pattern of their other machines. Without a pattern, `t3os-1`. It must not be in use |
+| Name | Your suggestion for the question at the end of the plan. People have several of these PCs, so never suggest plain `arcaneos`. If they said a name or what the PC is, use that, such as `minisforum-1`. Else continue the pattern of their other machines. Without a pattern, `arcaneos-1`. It must not be in use |
 | Login, time zone | As on this machine |
 | Tailscale | Yes if this machine is on a tailnet. The user clicks one login link after the install, so no key is needed. Without a tailnet, leave the line out |
 | Who can SSH in | Only this computer's public key (each key has full control). Note they can ask to add their GitHub keys |
 | Claude Code, Codex | As on this machine, skipping providers off in T3 Code. Local sign-in is only a hint. Copy a proxy or API key; a Claude subscription makes a new token with `claude setup-token`; Codex signs in on the PC. On "no Claude" or "no Codex", leave the CLI unsigned in |
 | GitHub | If `gh` is signed in: sign in to their existing account (not a new account; never copy this machine's login), new SSH key on the PC, same git name. Mention signed commits only when signing is on here; say nothing when off |
-| What gets copied | One row per login, key or password leaving this computer, with source, never the value. Include a Claude subscription token (e.g. "A new Claude login for the PC", from `claude setup-token`). Do not list t3os's SSH host key here; explain in the USB drive note that it is a separate key t3os uses (not the user's own key) |
+| What gets copied | One row per login, key or password leaving this computer, with source, never the value. Include a Claude subscription token (e.g. "A new Claude login for the PC", from `claude setup-token`). Do not list arcaneOS's SSH host key here; explain in the USB drive note that it is a separate key arcaneOS uses (not the user's own key) |
 | T3 Code | The channel on this machine, or stable |
 | How T3 Code reaches the box | T3 Connect if linked here, even with a tailnet (never guess or print the email). If `t3 connect status` was missing, pick Tailscale (or local network without a tailnet) and note they can switch to T3 Connect. On `t3 pair --tailscale` only, add one short line: HTTPS puts the PC's full Tailscale name (such as `minisforum-1.your-tailnet.ts.net`) in a public certificate list; people can read the name, not reach the PC |
 | Agent screens | Always on. Do not mention them |
 
-Earlier settings in `~/.config/t3os/build.env` win over a guess, except the name, an old
+Earlier settings in `~/.config/arcaneos/build.env` win over a guess, except the name, an old
 Tailscale key (may be used up), and `GITHUB_USER` or extra SSH keys (never carry those over
 without a line in the plan).
 
@@ -206,58 +206,58 @@ Do not ask for the model of the PC, what is on its disk, or things that already 
 default. If they want several PCs from one drive, a console password, a Tailscale key
 instead of the link, or a rented server, they say so:
 
-- **Several PCs:** set `T3OS_HOSTNAME_PREFIX`. Each PC adds the last 4 characters of its MAC
+- **Several PCs:** set `ARCANEOS_HOSTNAME_PREFIX`. Each PC adds the last 4 characters of its MAC
   address. An auth key saves a click for each PC:
   https://login.tailscale.com/admin/settings/keys, pre-approved, reusable, not ephemeral,
   with a short expiry.
 - **Console password:** the console is locked, and SSH uses keys. `openssl passwd -6` makes
-  the hash for `T3OS_PASSWORD_HASH`. Without it, set a password on the PC later.
+  the hash for `ARCANEOS_PASSWORD_HASH`. Without it, set a password on the PC later.
 - **A rented server (VPS)** is not supported yet. Say so and stop.
 
 ## 5. Write the build settings
 
 Pick an SSH key that works without a passphrase: try `ssh-add --apple-load-keychain` on
 macOS, then `ssh-add -L`, then `ssh-keygen -y -P '' -f <private key>`. If none works,
-run `ssh-keygen -t ed25519 -N '' -f ~/.ssh/t3os`, or another name such as `~/.ssh/t3os-2`
-if `~/.ssh/t3os` already exists (never overwrite it; reuse `~/.ssh/t3os` only if it works
-without a passphrase). Whenever the chosen key is `~/.ssh/t3os` (or another key not in
+run `ssh-keygen -t ed25519 -N '' -f ~/.ssh/arcaneos`, or another name such as `~/.ssh/arcaneos-2`
+if `~/.ssh/arcaneos` already exists (never overwrite it; reuse `~/.ssh/arcaneos` only if it works
+without a passphrase). Whenever the chosen key is `~/.ssh/arcaneos` (or another key not in
 `ssh-add -L` with a non-default name), pass `-i <key>` to `wait.sh` in section 10 and add
 `IdentityFile <key>` to `~/.ssh/config`. Write that one public key to
-`~/.config/t3os/authorized_keys` (append the keys that
+`~/.config/arcaneos/authorized_keys` (append the keys that
 `curl -fsS https://github.com/<login>.keys` prints only if the user asked); leave `GITHUB_USER` unset.
 
-Write `~/.config/t3os/build.env` (mode 600). `stick/build.sh` lists every
+Write `~/.config/arcaneos/build.env` (mode 600). `stick/build.sh` lists every
 setting at its top. Use `*_FILE` settings for secrets. Example:
 
-    SSH_KEYS_FILE=/Users/octocat/.config/t3os/authorized_keys
-    T3OS_USER=octocat
-    T3OS_HOSTNAME=minisforum-1
-    T3OS_TIMEZONE=Europe/Berlin
+    SSH_KEYS_FILE=/Users/octocat/.config/arcaneos/authorized_keys
+    ARCANEOS_USER=octocat
+    ARCANEOS_HOSTNAME=minisforum-1
+    ARCANEOS_TIMEZONE=Europe/Berlin
     T3CODE_CHANNEL=stable
-    TS_AUTHKEY_FILE=/Users/octocat/.config/t3os/secrets/tailscale   # only with an auth key
+    TS_AUTHKEY_FILE=/Users/octocat/.config/arcaneos/secrets/tailscale   # only with an auth key
 
 Write one literal `KEY=value` per line. Use absolute paths. Quote values with
 spaces, quotes or `#` using Python's `shlex.quote`. Outside quotes, `#` starts
 a comment. Use literal dollar signs, including in password hashes. For file
 paths, the builder also accepts `~/` and `$HOME/` for older settings.
 
-For one box, set `T3OS_HOSTNAME`. For several, set
-`T3OS_HOSTNAME_PREFIX` instead (with neither, boxes are
+For one box, set `ARCANEOS_HOSTNAME`. For several, set
+`ARCANEOS_HOSTNAME_PREFIX` instead (with neither, boxes are
 `arcane-<MAC>`).
 
 The PC sends no "install completed" ping, because that goes to the t3os team. If the user asks
-what the PC sends, read `docs/security.md`, "What t3os sends".
+what the PC sends, read `docs/security.md`, "What arcaneOS sends".
 
 ## 6. Collect the secrets
 
 Most setups need no secret before the install. For each one that is missing, use the secret
 tool, or have the user run
-`~/t3os/stick/secret.sh <name>` in a terminal. It hides the input and writes
-`~/.config/t3os/secrets/<name>`. The names are `tailscale`, `claude` and `t3-email`.
+`~/arcaneos/stick/secret.sh <name>` in a terminal. It hides the input and writes
+`~/.config/arcaneos/secrets/<name>`. The names are `tailscale`, `claude` and `t3-email`.
 On macOS you can open the terminal. The first time, macOS asks the user to let
 your app control Terminal.
 
-    osascript -e 'tell application "Terminal" to do script "~/t3os/stick/secret.sh tailscale"' -e 'tell application "Terminal" to activate'
+    osascript -e 'tell application "Terminal" to do script "~/arcaneos/stick/secret.sh tailscale"' -e 'tell application "Terminal" to activate'
 
 Then wait for the file to exist and be non-empty.
 
@@ -284,25 +284,25 @@ Just before you write, check that the drive has the same model and size. A name 
 
 When the download is done, build:
 
-    T3OS_CONFIG=~/.config/t3os/build.env ~/t3os/stick/build.sh
+    ARCANEOS_CONFIG=~/.config/arcaneos/build.env ~/arcaneos/stick/build.sh
 
 It takes a few minutes and ends with `built ... (build <id>)`. Before writing
 the drive, check in its output that `SSH public keys` comes from
-`~/.config/t3os/authorized_keys` and that `SSH keys that can log in` matches
+`~/.config/arcaneos/authorized_keys` and that `SSH keys that can log in` matches
 the plan (an `SSH_KEYS_FILE` or `GITHUB_USER` in the shell wins over
 `build.env`). Then write the drive.
 
 - **macOS.** Open Terminal with the command. The user checks the drive it
   shows, types `erase`, then their Mac password:
 
-      osascript -e 'tell application "Terminal" to do script "~/t3os/stick/flash.sh diskN"' -e 'tell application "Terminal" to activate'
+      osascript -e 'tell application "Terminal" to do script "~/arcaneos/stick/flash.sh diskN"' -e 'tell application "Terminal" to activate'
 
 - **Linux.** If `sudo -n true` works, run
-  `~/t3os/stick/flash.sh sdX '<model> <size>'` yourself, with the model and
+  `~/arcaneos/stick/flash.sh sdX '<model> <size>'` yourself, with the model and
   size that the user said yes to. It stops if the drive is another one. If sudo
   needs a password, ask the user to run it in a terminal, without the last part.
 
-Follow `~/t3os/stick/.cache/flash.status`. It shows `writing: ...` and
+Follow `~/arcaneos/stick/.cache/flash.status`. It shows `writing: ...` and
 `checking: ...` so you can update the user, then ends with `wrote and verified ...`
 or `failed: ...`. Check that it is from this run, and tell the user to leave the
 drive in place until checking finishes.
@@ -318,10 +318,10 @@ disks that they want to keep, or turn them off in the firmware setup. Before
 anyone connects a disk with an older Ubuntu again, read
 [this catch](../README.md#the-pc-does-not-start-with-a-disk-from-an-older-ubuntu).
 
-**The box's screen has one colored bar.** Pink: it works, wait. Yellow: nothing broke, but
+**The box's screen has one colored bar.** Purple: it works, wait. Yellow: nothing broke, but
 the user has to do something, and the screen says what. Red: something broke. Yellow and red
 screens end with a code such as `DISK-NOT-EMPTY`. Ask for a photo of them. `stick/screen.sh`
-and `stick/early.sh` have each code. Before the t3os screen appears, boot messages are on
+and `stick/early.sh` have each code. Before the arcaneOS screen appears, boot messages are on
 Alt+F9; after that, the full log is on Alt+F1.
 
 Guide the user one step at a time:
@@ -337,10 +337,13 @@ Guide the user one step at a time:
    pick ERASE. The plan covers that. Without a key press, the installer installs only on an
    empty disk. On any other disk it stops, names the disk and erases nothing. Then they
    restart and pick ERASE.
-4. The install takes about 5 minutes, with no network. The box then reboots.
+4. The screen asks for a fixed IP address. Without a key press, it uses DHCP after 60 seconds.
+   If the user wants one, they press a key and type it. Tell them which address is free only if
+   you know it.
+5. The install takes about 5 minutes, with no network. The box then reboots.
    Have them pull the drive then. If it stays in, the box does not install again,
    but a box that starts USB drives first stops with the yellow `DISK-NOT-EMPTY`.
-5. First boot usually takes 5 to 15 minutes (10 to 30 without the package layer)
+6. First boot usually takes 5 to 15 minutes (10 to 30 without the package layer)
    and resumes after a power cut. The screen shows each step and ends with SSH
    details. If a step stalls over 15 minutes, check its log over SSH or ask for
    a photo.
@@ -350,7 +353,7 @@ Guide the user one step at a time:
 Before power-on, start `wait.sh` in the background (leave out `<name>` with a
 stick for several PCs; add `-i <key>` at the end when section 5 needs one):
 
-    ~/t3os/stick/wait.sh <user> <build-id> <name>
+    ~/arcaneos/stick/wait.sh <user> <build-id> <name>
 
 It checks the build ID and hostname, prints each step, follows address changes,
 and ends with `ready: <address>`. Update the user as steps move. Without a
@@ -368,15 +371,15 @@ After `ready: <address>`, add the box to `~/.ssh/config` (if an entry for
     Host <name>
       HostName <address>
       User <user>
-      UserKnownHostsFile ~/.config/t3os/known_hosts
+      UserKnownHostsFile ~/.config/arcaneos/known_hosts
 
-Then run `ssh <name> 'hostname; cat /etc/t3os/build-id'` and confirm both match
+Then run `ssh <name> 'hostname; cat /etc/arcaneos/build-id'` and confirm both match
 before running `desktop.sh` or sending logins.
 
 If `wait.sh` exits 2, the line before `ready:` says what is missing:
 - `Tailscale not joined`: the auth key on the stick was wrong, old, or used.
   Join with the link in section 11.
-- `dev tools incomplete`: check `/var/lib/t3os/tools.log` and fix the failed
+- `dev tools incomplete`: check `/var/lib/arcaneos/tools.log` and fix the failed
   tools before handoff.
 - `incomplete, ... failed`: a website failed for over 10 minutes. Run the failed
   steps again with [this command](../docs/daily-use.md#when-something-is-wrong).
@@ -405,7 +408,7 @@ box with the separate `t3` volume, before pairing or starting work.
 
 ## 11. Finish over SSH
 
-Do all of this without asking. The plan covers it. Run from `~/t3os`. Start with
+Do all of this without asking. The plan covers it. Run from `~/arcaneos`. Start with
 Tailscale, because a proxy can be reachable only there. Then the agent screens, and wait for
 the end: `desktop.sh` writes the settings of Claude Code and Codex too, and can restart the
 box's services. Run the rest in parallel.
@@ -417,7 +420,7 @@ box's services. Run the rest in parallel.
 
   Open the link in the user's browser yourself (`open` or `xdg-open`), and tell them to
   click Connect. Then change `HostName` in `~/.ssh/config` to the Tailscale name and run
-  `ssh <name> 'hostname; cat /etc/t3os/build-id'` again before running `desktop.sh` or
+  `ssh <name> 'hostname; cat /etc/arcaneos/build-id'` again before running `desktop.sh` or
   sending logins (an old PC on the tailnet can hold that name, and all PCs from this
   machine share the same SSH host key).
 - **Agent screens:** `stick/desktop.sh <name>`.
@@ -459,12 +462,12 @@ box's services. Run the rest in parallel.
 
   - Subscription: the user runs `claude setup-token` in a separate terminal (not with Run
     in T3 Code, which saves terminal output on disk, and this token stays valid for a long
-    time), then `~/t3os/stick/secret.sh claude`. Do not run `setup-token` yourself.
+    time), then `~/arcaneos/stick/secret.sh claude`. Do not run `setup-token` yourself.
 
         python3 -c '
         import json, sys
         print(json.dumps({"CLAUDE_CODE_OAUTH_TOKEN": sys.stdin.read().strip()}))
-        ' <~/.config/t3os/secrets/claude | ssh <name> "$merge"
+        ' <~/.config/arcaneos/secrets/claude | ssh <name> "$merge"
 - **Codex,** if in the plan (otherwise leave it unsigned in):
   - ChatGPT: never copy `~/.codex/auth.json` (token refresh breaks the other machine).
     Run `ssh <name> codex login --device-auth` in the background, open the URL, and show
@@ -482,7 +485,7 @@ box's services. Run the rest in parallel.
     appears on each device of the account. Do this at the same time
     as the Tailscale click, so the user does both in one go:
 
-        ssh <name> 't3 connect --for "$(cat)" --json' <~/.config/t3os/secrets/t3-email
+        ssh <name> 't3 connect --for "$(cat)" --json' <~/.config/arcaneos/secrets/t3-email
 
     Show the user only the code. They approve it in T3 Code, in the account menu under
     T3 Connect. `ssh <name> t3 connect request status` shows when it is done. Use only an
@@ -507,7 +510,7 @@ box's services. Run the rest in parallel.
 
 ## 12. Check it
 
-- Run `~/t3os/bin/t3os-doctor <name>`. Some lines are normal on a healthy box.
+- Run `~/arcaneos/bin/arcaneos-doctor <name>`. Some lines are normal on a healthy box.
   [Known catches](../README.md#the-doctor-prints-warnings-on-a-healthy-pc) lists them.
   Fix each other FAIL that matters for the plan, and explain the rest in one line each.
 - `jobs.t3-local` checks the local environment endpoint. If T3 Connect is
@@ -526,7 +529,7 @@ box's services. Run the rest in parallel.
   value first and the returned display second. These steps must run in order.
   A private screen adds a temporary VNC route on the tailnet.
 - With Tailscale, the user watches at `vnc://<name>:5999`
-  (password in `~/.config/t3os/vnc-password`).
+  (password in `~/.config/arcaneos/vnc-password`).
   VNC listens only on the box itself and the tailnet. Without Tailscale, use
   an SSH tunnel: `ssh -L 5999:localhost:5999 <name>`, then `vnc://localhost:5999`.
 
@@ -564,19 +567,19 @@ End with a short summary:
   same drive. Keep the build ID with the setup log.
 - The drive holds the box's SSH host key, plus any Tailscale
   key or console password hash you put on it (name only what is on it). Keep it
-  private, or write over it. The same secrets are in `~/.config/t3os/secrets/`,
-  `~/t3os/stick/.cache/t3os-*.iso` and `~/t3os/stick/.cache/stage/`.
-  If no more boxes will come, offer to delete these, and the `T3OS_PASSWORD_HASH` line
-  in `~/.config/t3os/build.env` if there is one.
+  private, or write over it. The same secrets are in `~/.config/arcaneos/secrets/`,
+  `~/arcaneos/stick/.cache/arcaneos-*.iso` and `~/arcaneos/stick/.cache/stage/`.
+  If no more boxes will come, offer to delete these, and the `ARCANEOS_PASSWORD_HASH` line
+  in `~/.config/arcaneos/build.env` if there is one.
   If the Tailscale key is reusable, tell the user to revoke it then.
-- Keep settings in `~/.config/t3os/`. For an existing box, follow
+- Keep settings in `~/.config/arcaneos/`. For an existing box, follow
   [Updates](../docs/daily-use.md#updates). Only use the USB installer for a
   new box or a deliberate reinstall after a verified backup.
-- [Daily use](../docs/daily-use.md): how to watch agents, update, and remove t3os.
+- [Daily use](../docs/daily-use.md): how to watch agents, update, and remove arcaneOS.
 
 If something failed and you could not fix it, offer to write a bug report for
 https://github.com/kmendell/t3os/issues: what happened, the box hardware,
-`~/t3os/VERSION`, the box's `/var/lib/t3os/history.jsonl`, and the relevant log
+`~/arcaneos/VERSION`, the box's `/var/lib/arcaneos/history.jsonl`, and the relevant log
 lines. Remove secrets, names, addresses and home folder paths. Issues are public.
 Show the user the full text, and let them post it.
 
@@ -589,16 +592,16 @@ tell the user that.
 1. The user runs `wsl --install` in PowerShell, restarts, and opens Ubuntu. The
    agent must run inside Ubuntu: install Claude Code or Codex there, or choose the
    distro in T3 Code under Settings, Sharing & access.
-2. Keep `~/t3os` in the Linux home folder. Under `/mnt/c`, private keys have the
+2. Keep `~/arcaneos` in the Linux home folder. Under `/mnt/c`, private keys have the
    wrong file mode.
 3. Follow sections 1 to 6 and build as in section 8.
-4. WSL cannot write to a USB drive. Copy `~/t3os/stick/.cache/t3os-*.iso` to the
+4. WSL cannot write to a USB drive. Copy `~/arcaneos/stick/.cache/arcaneos-*.iso` to the
    user's Downloads folder under `/mnt/c/Users/`. They write it with
    [Rufus](https://rufus.ie) (its recommended mode is fine) or
    [balenaEtcher](https://etcher.balena.io), after they check the drive's name and
    size. If Windows then asks to format the drive, they choose Cancel.
 5. WSL has its own network, so `find.sh` and `wait.sh` do not see the box without
    Tailscale. Run `find.sh` once anyway to write `known_hosts`, then read the
-   address on the box's screen and check `/etc/t3os/build-id` and `/etc/issue.d/t3os.issue`
+   address on the box's screen and check `/etc/arcaneos/build-id` and `/etc/issue.d/arcaneos.issue`
    over SSH instead of running `wait.sh`.
 6. Delete the ISO from Downloads. It holds the same secrets as the drive.

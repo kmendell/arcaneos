@@ -8,9 +8,9 @@ A normal computer expects a person in front of it. The person types passwords,
 clicks prompts, opens the lid and looks at the screen. An agent works at 3 a.m.
 with nobody there.
 
-## What goes wrong, and what t3os does
+## What goes wrong, and what arcaneOS does
 
-| On a normal computer | On t3os |
+| On a normal computer | On arcaneOS |
 |---|---|
 | A tool is missing. The agent uses a worse one, or skips the step, and may not tell you. | Many dev tools are there from the start. The agents get a note: if a tool is missing, install it. |
 | `sudo` asks for a password. The agent gives up. | `sudo` needs no password. |
@@ -30,7 +30,7 @@ Coding agents ask for permission because they run next to your email and your
 photos. On a PC that holds only their work, most of those questions protect
 little. But the work stops at a prompt that nobody sees.
 
-t3os moves the border. It is around the PC, not around each command. This is only
+arcaneOS moves the border. It is around the PC, not around each command. This is only
 safe if you keep private things off the PC. See [Security](security.md).
 
 ## What surprised us
@@ -49,7 +49,7 @@ three times as long. We removed it.
 
 **Bash does not always read its startup file.** We used `BASH_ENV` to tell each
 shell which screen belongs to its agent. Bash skips that file when its input is a
-socket, and some agents start Bash in that way. t3os now uses the hook of the
+socket, and some agents start Bash in that way. arcaneOS now uses the hook of the
 agent as well.
 
 **Mounts break links.** We put caches and projects on one volume, but with a
@@ -60,7 +60,7 @@ managers made copies or kept extra stores. Now there are no mounts between them.
 
 - **Undo.** There are no snapshots, so there is no way back after a bad change.
 - **Servers.** Agents start servers with `nohup` or `&`. These stop too early or
-  never stop. t3os has no job manager of its own.
+  never stop. arcaneOS has no job manager of its own.
 - **A browser that stays signed in.** Each screen gets a new browser profile.
 
 Read [CONTRIBUTING.md](../CONTRIBUTING.md) before you build one of these.

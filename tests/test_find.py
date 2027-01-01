@@ -14,7 +14,7 @@ MOCKS = {
     "ip": '[ "$ROUTE" = yes ] || exit 2\necho "1.1.1.1 via 192.0.2.1 dev eth0 src 192.0.2.2"',
     "route": '[ "$ROUTE" = yes ] || exit 1\necho "  interface: en7"',
     "ipconfig": '[ "$2" = en7 ] || exit 1\necho 192.0.2.2',
-    "ssh-keyscan": 'cat >"$T3OS_HOME/asked"\necho "198.51.100.8 ssh-ed25519 $KEY"',
+    "ssh-keyscan": 'cat >"$ARCANEOS_HOME/asked"\necho "198.51.100.8 ssh-ed25519 $KEY"',
 }
 
 
@@ -28,7 +28,7 @@ class FindTests(unittest.TestCase):
             (tmp / "bin" / name).write_text("#!/bin/sh\n" + body + "\n")
             (tmp / "bin" / name).chmod(0o755)
         (tmp / "ssh_host_ed25519_key.pub").write_text("ssh-ed25519 MATCH\n")
-        env = dict(HOME=str(tmp), T3OS_HOME=str(tmp), PATH=f"{tmp}/bin:{os.environ['PATH']}",
+        env = dict(HOME=str(tmp), ARCANEOS_HOME=str(tmp), PATH=f"{tmp}/bin:{os.environ['PATH']}",
                    SYSTEM=system, ROUTE=route, KEY=key)
         result = subprocess.run(["bash", str(STICK / "find.sh")], env=env, capture_output=True, text=True)
         asked = (tmp / "asked").read_text().split() if (tmp / "asked").exists() else None
@@ -54,7 +54,7 @@ class FindTests(unittest.TestCase):
         result, asked = self.find("Linux", route="no", key="OTHER")
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertEqual(asked, ["198.51.100.8"])
-        self.assertIn("no t3os box yet", result.stderr)
+        self.assertIn("no arcaneOS box yet", result.stderr)
 
 
 if __name__ == "__main__":

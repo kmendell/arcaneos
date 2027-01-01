@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes the t3os ISO to a USB disk and checks every byte. Erases the whole
+# Writes the arcaneos ISO to a USB disk and checks every byte. Erases the whole
 # disk. It refuses any disk that is not external USB, and it asks before it
 # erases. A USB backup disk is also an external USB disk, so read the question.
 #   stick/flash.sh disk14     macOS (a whole disk from `diskutil list external`)
@@ -14,7 +14,7 @@
 # can follow it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-isos=("$here"/.cache/t3os-*.iso) # build.sh keeps only the newest
+isos=("$here"/.cache/arcaneos-*.iso) # build.sh keeps only the newest
 iso=${ISO:-${isos[0]}}
 status=$here/.cache/flash.status
 disk=${1:?usage: flash.sh diskN (macOS) or sdX (Linux)}
@@ -56,7 +56,7 @@ progress() { # <size of the ISO>
         echo "$text" >"$status"
         printf '\r%s ' "$text" || return 1 # the terminal is closed. This stops dd too
         end=$'\n'
-      elif [[ $line == "t3os: checking" ]]; then
+      elif [[ $line == "arcaneos: checking" ]]; then
         phase=checking
         printf '%s' "$end"
         end=
@@ -99,7 +99,7 @@ if [[ $(uname -s) == Darwin ]]; then
     export LC_ALL=C # `progress` reads English
     dd if="$1" of="/dev/r$2" bs=4m status=progress
     sync
-    echo "t3os: checking"
+    echo "arcaneos: checking"
     dd if="$1" bs=4m status=progress | cmp -n "$3" - "/dev/$2"' bash "$iso" "$disk" "$size" 2>&1 | progress "$size" || fail "$broken"
   diskutil eject "/dev/$disk" || true # the drive is already written and checked
 else
@@ -152,7 +152,7 @@ if subprocess.run(write, stdout=fd).returncode:
 # The dd of Ubuntu 26.04 can ignore oflag=direct and leave a copy in memory. Drop that copy,
 # or cmp reads it and not the drive.
 subprocess.run(["blockdev", "--flushbufs", dev], check=True)
-print("t3os: checking", flush=True)
+print("arcaneos: checking", flush=True)
 # cmp shows no progress, so a second dd feeds it.
 feed = subprocess.Popen(["dd", f"if={iso}", "bs=4M", "status=progress"], stdout=subprocess.PIPE)
 same = subprocess.run(["cmp", "-n", size, "-", dev], stdin=feed.stdout).returncode == 0

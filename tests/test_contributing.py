@@ -36,7 +36,7 @@ const github = {
     },
   },
 };
-const context = { repo: { owner: "pingdotgg", repo: "t3os" }, payload };
+const context = { repo: { owner: "pingdotgg", repo: "arcaneos" }, payload };
 const core = { info() {}, notice() {} };
 const run = new (async () => {}).constructor("github", "context", "core", script);
 run(github, context, core).then(() => null, (error) => error.message)
@@ -134,7 +134,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(names, sorted(set(names), key=str.lower))
 
     def test_the_bug_form_has_the_fields_that_every_installed_pc_fills_in(self):
-        """`t3os feedback` prints a link to the form, with these names in it."""
+        """`arcaneos feedback` prints a link to the form, with these names in it."""
         ids = set(re.findall(r"^    id: (\S+)$", (GITHUB / "ISSUE_TEMPLATE/bug_report.yml").read_text(), flags=re.M))
         self.assertLessEqual({"what", "version", "hardware"}, ids)
 

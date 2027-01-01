@@ -1,12 +1,12 @@
-# t3os
+# arcaneOS
 
 This file is for agents that change this repo. Is your task something else?
 
 - **To set up a PC,** follow [setup/PLAYBOOK.md](setup/PLAYBOOK.md).
-- **[stick/root/etc/t3os/AGENTS.md](stick/root/etc/t3os/AGENTS.md)** is not for you. It is a part
+- **[stick/root/etc/arcaneos/AGENTS.md](stick/root/etc/arcaneos/AGENTS.md)** is not for you. It is a part
   of the product: the installer puts it on the PC, for the agents that work there.
 
-t3os is small on purpose, and its code runs as root on people's PCs. Make the smallest change
+arcaneOS is small on purpose, and its code runs as root on people's PCs. Make the smallest change
 that fixes the bug.
 
 ## Before you start

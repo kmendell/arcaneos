@@ -8,7 +8,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-RULES = Path(__file__).resolve().parents[1] / "stick/root/etc/t3os/firewall.nft"
+RULES = Path(__file__).resolve().parents[1] / "stick/root/etc/arcaneos/firewall.nft"
 # New user, network and process namespaces: no root, and nothing stays behind.
 ISOLATED = ["unshare", "-Urnpf", "--mount-proc"]
 INTERNET = {"203.0.113.1/24": "203.0.113.2/24", "2001:db8::1/64": "2001:db8::2/64", "fe80::1/64": "fe80::2/64"}

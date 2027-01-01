@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep the Go build cache small
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/arcaneos/trim-go-cache
+Nice=19
+IOSchedulingClass=idle

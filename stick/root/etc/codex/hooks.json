@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/local/bin/t3os update --notice",
+            "command": "/usr/local/bin/arcaneos update --notice",
             "timeout": 10
           }
         ]

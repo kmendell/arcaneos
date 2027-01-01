@@ -27,9 +27,9 @@ SIZE = "1440x900"
 
 
 def load_space():
-    path = str(ROOT / "usr/local/bin/t3os-space")
-    loader = importlib.machinery.SourceFileLoader("t3os_space", path)
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("t3os_space", loader))
+    path = str(ROOT / "usr/local/bin/arcaneos-space")
+    loader = importlib.machinery.SourceFileLoader("arcaneos_space", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("arcaneos_space", loader))
     sys.dont_write_bytecode, before = True, sys.dont_write_bytecode
     try:
         loader.exec_module(module)
@@ -40,26 +40,26 @@ def load_space():
 
 class DesktopTests(unittest.TestCase):
     def test_every_file_has_the_same_screen_size(self):
-        for name in ("root/etc/systemd/user/t3os-display.service", "root/usr/local/bin/t3os-space",
-                     "root/usr/local/lib/t3os/panel", "root/usr/local/lib/t3os/desktop_mcp.py", "desktop.sh"):
+        for name in ("root/etc/systemd/user/arcaneos-display.service", "root/usr/local/bin/arcaneos-space",
+                     "root/usr/local/lib/arcaneos/panel", "root/usr/local/lib/arcaneos/desktop_mcp.py", "desktop.sh"):
             with self.subTest(name=name):
                 text = (STICK / name).read_text()
                 self.assertIn(SIZE, text)
                 # desktop.sh names the size from before 0.0.1 once, to find the old picture.
                 self.assertEqual(set(re.findall(r"\b\d{4}x\d{3,4}\b", text)) - {SIZE},
                                  {"1280x800"} if name == "desktop.sh" else set())
-        header = (ROOT / "usr/local/share/t3os/desktop.png").read_bytes()[16:24]
+        header = (ROOT / "usr/local/share/arcaneos/desktop.png").read_bytes()[16:24]
         self.assertEqual("%dx%d" % struct.unpack(">II", header), SIZE)
 
     def test_the_bar_and_the_windows_mark_the_active_one_with_the_same_colors(self):
-        bar = (ROOT / "etc/xdg/t3os/tint2rc").read_text()
-        theme = (ROOT / "usr/local/share/themes/t3os/openbox-3/themerc").read_text()
+        bar = (ROOT / "etc/xdg/arcaneos/tint2rc").read_text()
+        theme = (ROOT / "usr/local/share/themes/arcaneos/openbox-3/themerc").read_text()
         for key in ("window.active.title.separator.color", "window.active.title.bg.color"):
             color = re.search(rf"^{re.escape(key)}: (#\w{{6}})$", theme, re.M).group(1)
             self.assertIn(f"= {color} 100", bar)
 
     def test_each_font_has_its_license(self):
-        fonts = ROOT / "usr/local/share/fonts/t3os"
+        fonts = ROOT / "usr/local/share/fonts/arcaneos"
         for font in fonts.glob("*.ttf"):
             text = (fonts / f"OFL-{font.stem.split('-')[0]}.txt").read_text()
             self.assertIn("SIL OPEN FONT LICENSE", text)
@@ -67,7 +67,7 @@ class DesktopTests(unittest.TestCase):
     def test_a_new_picture_replaces_the_old_one_also_when_its_file_is_older(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, tools = Path(tmp, "home"), Path(tmp, "bin")
-            (home / ".config/t3os").mkdir(parents=True)
+            (home / ".config/arcaneos").mkdir(parents=True)
             tools.mkdir()
             for name in ("xrdb", "feh", "tint2"):
                 (tools / name).write_text("#!/bin/sh\n")
@@ -76,11 +76,11 @@ class DesktopTests(unittest.TestCase):
                                            'if [ -e "$HOME/next" ]; then mv "$HOME/next" "$1"; fi\n')
             for tool in tools.iterdir():
                 tool.chmod(0o755)
-            picture, copy = home / ".config/t3os/wallpaper.png", home / ".cache/t3os/wallpaper.png"
+            picture, copy = home / ".config/arcaneos/wallpaper.png", home / ".cache/arcaneos/wallpaper.png"
 
             def panel():
                 env = {"HOME": str(home), "PATH": f"{tools}:{os.environ['PATH']}"}
-                subprocess.run(["sh", str(ROOT / "usr/local/lib/t3os/panel"), "agent"], env=env, check=True)
+                subprocess.run(["sh", str(ROOT / "usr/local/lib/arcaneos/panel"), "agent"], env=env, check=True)
                 return copy.read_text(), len((home / "runs").read_text().split())
 
             picture.write_text("first")
@@ -97,12 +97,12 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(panel(), ("third", 4))
             self.assertEqual((panel(), sorted(os.listdir(copy.parent))), (("third", 4), ["wallpaper.png"]))
 
-    @unittest.skipIf(sys.version_info < (3, 10), "t3os-space runs only on the box, which has Python 3.14")
+    @unittest.skipIf(sys.version_info < (3, 10), "arcaneos-space runs only on the box, which has Python 3.14")
     def test_hold_closes_the_connection_on_enter_eof_and_interrupt(self):
         space = load_space()
-        for end, code in (("", None), (EOFError(), "t3os-space hold: standard input closed"),
+        for end, code in (("", None), (EOFError(), "arcaneos-space hold: standard input closed"),
                           (KeyboardInterrupt(), 130)):
-            with self.subTest(end=end), mock.patch.object(sys, "argv", ["t3os-space", "hold"]), \
+            with self.subTest(end=end), mock.patch.object(sys, "argv", ["arcaneos-space", "hold"]), \
                     mock.patch.object(space, "connect") as connect, \
                     mock.patch.object(space, "request", return_value={"n": 1}), \
                     mock.patch("builtins.input", side_effect=[end]), redirect_stdout(io.StringIO()):
@@ -114,10 +114,10 @@ class DesktopTests(unittest.TestCase):
                     self.assertEqual(stopped.exception.code, code)
                 connect.return_value.__exit__.assert_called_once()
 
-    @unittest.skipIf(sys.version_info < (3, 10), "t3os-space runs only on the box, which has Python 3.14")
+    @unittest.skipIf(sys.version_info < (3, 10), "arcaneos-space runs only on the box, which has Python 3.14")
     def test_hold_stops_when_the_daemon_cannot_create_a_space(self):
         space = load_space()
-        with mock.patch.object(sys, "argv", ["t3os-space", "hold"]), \
+        with mock.patch.object(sys, "argv", ["arcaneos-space", "hold"]), \
                 mock.patch.object(space, "connect") as connect, \
                 mock.patch.object(space, "request", return_value={"error": "all 40 spaces are in use"}), \
                 mock.patch("builtins.input") as wait, self.assertRaises(SystemExit) as stopped:
@@ -126,23 +126,23 @@ class DesktopTests(unittest.TestCase):
         wait.assert_not_called()
         connect.return_value.__exit__.assert_called_once()
 
-    @unittest.skipIf(sys.version_info < (3, 10), "t3os-space runs only on the box, which has Python 3.14")
+    @unittest.skipIf(sys.version_info < (3, 10), "arcaneos-space runs only on the box, which has Python 3.14")
     def test_the_menu_lists_the_screens_and_works_without_the_daemon(self):
         space = load_space()
         for live, first in (({"1": "Claude · a&b_c"}, "1  Claude · a&b__c"), (OSError(), "None right now")):
             with self.subTest(first=first), io.StringIO() as out, redirect_stdout(out), \
-                    mock.patch.object(sys, "argv", ["t3os-space", "menu"]), \
+                    mock.patch.object(sys, "argv", ["arcaneos-space", "menu"]), \
                     mock.patch.object(space, "live", side_effect=[live]):
                 space.main()
                 labels = [i.get("label") for i in ET.fromstring(out.getvalue()).iter("item")]
                 self.assertEqual(labels, [first, "Browser", "Terminal"])
 
-    @unittest.skipIf(sys.version_info < (3, 10), "t3os-space runs only on the box, which has Python 3.14")
+    @unittest.skipIf(sys.version_info < (3, 10), "arcaneos-space runs only on the box, which has Python 3.14")
     def test_the_menu_works_without_the_folder_of_the_screens(self):
         space = load_space()
         with tempfile.TemporaryDirectory() as tmp, io.StringIO() as out, redirect_stdout(out), \
-                mock.patch.object(sys, "argv", ["t3os-space", "menu"]), \
-                mock.patch.object(space, "DIR", f"{tmp}/t3os-spaces"):
+                mock.patch.object(sys, "argv", ["arcaneos-space", "menu"]), \
+                mock.patch.object(space, "DIR", f"{tmp}/arcaneos-spaces"):
             space.main()  # own_dir stops with SystemExit, not OSError
             labels = [i.get("label") for i in ET.fromstring(out.getvalue()).iter("item")]
         self.assertEqual(labels, ["None right now", "Browser", "Terminal"])
@@ -160,9 +160,9 @@ class DesktopTests(unittest.TestCase):
 
     def test_only_provisioning_enables_screen_services(self):
         sbin = ROOT / "usr/local/sbin"
-        setup = (sbin / "t3os-desktop-setup").read_text().replace("/etc/", "./etc/") \
-            .replace("/usr/local/lib/t3os/packages.sh", "./packages.sh")
-        firstboot = (sbin / "t3os-firstboot").read_text()
+        setup = (sbin / "arcaneos-desktop-setup").read_text().replace("/etc/", "./etc/") \
+            .replace("/usr/local/lib/arcaneos/packages.sh", "./packages.sh")
+        firstboot = (sbin / "arcaneos-firstboot").read_text()
         desktop = firstboot.split("\ndesktop() {", 1)[1].split("}", 1)[0]
         mocks = r"""
 apt-get() { :; }
@@ -174,23 +174,23 @@ systemctl() {
     return "$status"
 }
 """
-        units = [f"t3os-{name}.service" for name in ("display", "wm", "panel", "spaced")]
+        units = [f"arcaneos-{name}.service" for name in ("display", "wm", "panel", "spaced")]
 
         def run(root, command, status=0):
             return subprocess.run(["bash", "-ec", 'one_apt() { "$@"; }\n' + command], cwd=root,
                                   capture_output=True, text=True, env={
-                                      "PATH": "/usr/bin:/bin", "T3OS_USER": "tester", "status": str(status)})
+                                      "PATH": "/usr/bin:/bin", "ARCANEOS_USER": "tester", "status": str(status)})
 
         # None is first boot. Existing installations need no new marker, even with all units off.
         for off in (None, [], *([unit] for unit in units), units, units[2:]):
             with self.subTest(off=off), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                for folder in ("etc/xdg/openbox", "etc/xdg/t3os", "etc/t3os"):
+                for folder in ("etc/xdg/openbox", "etc/xdg/arcaneos", "etc/arcaneos"):
                     (root / folder).mkdir(parents=True)
                 (root / "etc/xdg/openbox/rc.xml").touch()
-                (root / "etc/t3os/settings").touch()
-                (root / "etc/t3os/AGENTS.md").write_text("notes \U0001F6A8", encoding="utf-8")
-                shutil.copy(ROOT / "usr/local/lib/t3os/packages.sh", root)
+                (root / "etc/arcaneos/settings").touch()
+                (root / "etc/arcaneos/AGENTS.md").write_text("notes \U0001F6A8", encoding="utf-8")
+                shutil.copy(ROOT / "usr/local/lib/arcaneos/packages.sh", root)
                 (root / "setup").write_text(mocks + setup)
                 user = root / "etc/systemd/user"
                 wants = user / "default.target.wants"
@@ -199,7 +199,7 @@ systemctl() {
                     shutil.copy(ROOT / "etc/systemd/user" / unit, user)
 
                 if off is None:
-                    provision = desktop.replace("/usr/local/sbin/t3os-desktop-setup", "bash ./setup")
+                    provision = desktop.replace("/usr/local/sbin/arcaneos-desktop-setup", "bash ./setup")
                     result = run(root, provision)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout.split(), ["--global", "enable", *units])
@@ -221,11 +221,11 @@ systemctl() {
                 self.assertIn("notes \U0001F6A8", (root / "etc/codex/managed_config.toml").read_text(encoding="utf-8"))
 
     def test_setup_does_not_take_our_chrome_wrapper_for_chrome(self):
-        setup = (ROOT / "usr/local/sbin/t3os-desktop-setup").read_text()
+        setup = (ROOT / "usr/local/sbin/arcaneos-desktop-setup").read_text()
         self.assertNotRegex(setup, r"command -v google-chrome\b(?!-stable)")
 
-    def test_openbox_has_no_keys_for_programs_that_t3os_does_not_install(self):
-        setup = (ROOT / "usr/local/sbin/t3os-desktop-setup").read_text()
+    def test_openbox_has_no_keys_for_programs_that_arcaneos_does_not_install(self):
+        setup = (ROOT / "usr/local/sbin/arcaneos-desktop-setup").read_text()
         command = re.search(r"^sed -e .*?(?= /etc/xdg/openbox/rc\.xml >)", setup, re.M | re.S).group()
         keys = {"A-F4": "", "A-Print": "scrot -s", "A-Tab": "", "W-e": "kfmclient openProfile", "Print": "scrot"}
         ubuntu = "".join(f'<keybind key="{key}">\n<action name="Execute"><command>{program}</command></action>\n</keybind>\n'
@@ -235,52 +235,52 @@ systemctl() {
         self.assertEqual([key.get("key") for key in ET.fromstring(config).iter("keybind")], ["A-F4", "A-Tab", "W-a"])
 
     def test_openbox_does_not_bind_its_shortcuts_again_when_text_changes_the_keyboard(self):
-        setup = (ROOT / "usr/local/sbin/t3os-desktop-setup").read_text()
+        setup = (ROOT / "usr/local/sbin/arcaneos-desktop-setup").read_text()
         command = re.search(r"^sed -e .*?(?= /etc/xdg/openbox/rc\.xml >)", setup, re.M | re.S).group()
         config = subprocess.run(["bash", "-c", command], check=True, capture_output=True, text=True,
                                 input="<openbox_config>\n<keyboard>\n</keyboard>\n</openbox_config>\n").stdout
         self.assertEqual(ET.fromstring(config).findtext("keyboard/rebindOnMappingNotify"), "no")
 
     def test_the_login_screen_has_plain_lines_for_programs(self):
-        script = (ROOT / "usr/local/lib/t3os/console").read_text()
+        script = (ROOT / "usr/local/lib/arcaneos/console").read_text()
         with tempfile.TemporaryDirectory() as tmp:
             script = script.replace("/etc/issue.d", f"{tmp}/issue.d") \
-                .replace("/usr/local/lib/t3os/release", "echo 'Alpha Release 0.0.1 (abcdef0)'")
+                .replace("/usr/local/lib/arcaneos/release", "echo 'Alpha Release 0.0.1 (abcdef0)'")
             subprocess.run(["bash", "-c", script, "console", "ready: ssh a@b", "installing x"], check=True)
-            issue = Path(tmp, "issue.d/t3os.issue").read_text()
+            issue = Path(tmp, "issue.d/arcaneos.issue").read_text()
             bars = {}
             for status in ("installing x", "waiting for internet", r"codex failed, retrying in 20 s: a\nb",
                            "waiting for internet: no network card found.", "dev tools incomplete (see x): ssh a@b"):
                 subprocess.run(["bash", "-c", script, "console", status, "one", "two"], check=True)
-                shown = Path(tmp, "issue.d/t3os.issue").read_text()
+                shown = Path(tmp, "issue.d/arcaneos.issue").read_text()
                 bars[status] = re.search(r"\x1b\[\d+;(\d+)m  (\S.*?) +\x1b", shown).groups()
-                self.assertIn("  t3os: " + status.replace("\\", "\\\\") + "\n", shown)  # agetty reads \n
+                self.assertIn("  arcaneos: " + status.replace("\\", "\\\\") + "\n", shown)  # agetty reads \n
             subprocess.run(["bash", "-c", script, "console", "installing x: y", *"123456789"], check=True,
                            env={**os.environ, "minutes": "12"})
-            self.assertIn("  SETTING UP: STEP 10 OF 11, 12 MIN  ", Path(tmp, "issue.d/t3os.issue").read_text())
-        self.assertEqual(re.findall(r"^t3os .*$", issue, re.M), ["t3os Alpha Release 0.0.1 (abcdef0)"])
-        self.assertEqual(re.findall(r"^  t3os: .*$", issue, re.M), ["  t3os: ready: ssh a@b"])
+            self.assertIn("  SETTING UP: STEP 10 OF 11, 12 MIN  ", Path(tmp, "issue.d/arcaneos.issue").read_text())
+        self.assertEqual(re.findall(r"^arcaneOS .*$", issue, re.M), ["arcaneOS Alpha Release 0.0.1 (abcdef0)"])
+        self.assertEqual(re.findall(r"^  arcaneos: .*$", issue, re.M), ["  arcaneos: ready: ssh a@b"])
         self.assertIn("Ubuntu 26.04 \\n (\\l)\n", issue)
         self.assertIn("■ installing x", issue)
         self.assertRegex(issue, r"\x1b\[30;42m  READY ")  # green
         self.assertEqual(list(bars.values()), [
             ("45", "SETTING UP: STEP 3 OF 11"), ("43", "NO INTERNET YET"), ("43", "A STEP FAILED. IT TRIES AGAIN BY ITSELF"),
             ("43", "NO NETWORK CARD FOUND"), ("43", "READY, BUT SOMETHING IS MISSING")])
-        firstboot = (ROOT / "usr/local/sbin/t3os-firstboot").read_text()
+        firstboot = (ROOT / "usr/local/sbin/arcaneos-firstboot").read_text()
         self.assertEqual(len(re.findall(r"^ *(?:try_)?step \w+ \"", firstboot, re.M)), 11)  # `steps` in the script
         # The console font of the box has these two and no half blocks.
         self.assertEqual({c for c in issue if ord(c) > 126}, {"█", "■"})
 
     def test_links_from_programs_open_in_our_chrome(self):
         apps = ROOT / "usr/local/share/applications"
-        ours, menu = ((apps / f"{name}.desktop").read_text() for name in ("com.google.Chrome", "t3os-chrome"))
+        ours, menu = ((apps / f"{name}.desktop").read_text() for name in ("com.google.Chrome", "arcaneos-chrome"))
         command = re.compile(r"^Exec=google-chrome .*--no-first-run.*", re.M)
         self.assertEqual(command.findall(ours), command.findall(menu))
         self.assertEqual(len(command.findall(ours)), 1)
         self.assertNotIn("MimeType", ours)  # it would put Chrome before the other browsers
 
 
-@unittest.skipIf(sys.version_info < (3, 10), "t3os-space runs only on the box, which has Python 3.14")
+@unittest.skipIf(sys.version_info < (3, 10), "arcaneos-space runs only on the box, which has Python 3.14")
 class SpaceDaemonTests(unittest.TestCase):
     """The bookkeeping of the daemon, with no systemd, X server or process scan."""
 
@@ -370,7 +370,7 @@ class SpaceDaemonTests(unittest.TestCase):
     def test_chrome_uses_the_open_url_profile_only_while_the_screen_is_live(self):
         script = (ROOT / "usr/local/bin/google-chrome").read_text() \
             .replace("exec /usr/bin/google-chrome-stable", "printf '%s\\n'") \
-            .replace("/usr/local/bin/t3os-space list", f"cat '{self.home}/list'")
+            .replace("/usr/local/bin/arcaneos-space list", f"cat '{self.home}/list'")
 
         def run(display, *args, **env):
             (self.home / "list").write_text("".join(f"{n}\t{self.space.display(n)}\n" for n in spaces.live))
@@ -384,7 +384,7 @@ class SpaceDaemonTests(unittest.TestCase):
         default = ["--start-maximized", "http://a/"]
         for n, display in ((a, first), (b, second + ".0")):
             self.assertEqual(run(display), [
-                f"--user-data-dir={self.home}/.cache/t3os/spaces/{n}/chrome", "--no-first-run",
+                f"--user-data-dir={self.home}/.cache/arcaneos/spaces/{n}/chrome", "--no-first-run",
                 "--no-default-browser-check", "--password-store=basic", *default])
         self.assertEqual(run(":99"), default)
         custom = "--user-data-dir=/my profile"
@@ -410,7 +410,7 @@ class SpaceDaemonTests(unittest.TestCase):
     def test_two_screens_never_save_downloads_in_the_same_folder(self):
         spaces, folders = self.space.Spaces(), set()
         for n in (spaces.create("Claude"), spaces.create("Codex")):
-            preferences = self.home / f".cache/t3os/spaces/{n}/chrome/Default/Preferences"
+            preferences = self.home / f".cache/arcaneos/spaces/{n}/chrome/Default/Preferences"
             folders.add(json.loads(preferences.read_text())["download"]["default_directory"])
             self.assertEqual(preferences.parents[2].stat().st_mode & 0o777, 0o700)
         self.assertEqual(folders, {f"{self.home}/Downloads/screen-{n}" for n in (1, 2)})
@@ -419,7 +419,7 @@ class SpaceDaemonTests(unittest.TestCase):
         self.only(1)  # so the next screen must get the old number
         spaces = self.space.Spaces()
         n = spaces.create("Claude")
-        folder = self.home / f".cache/t3os/spaces/{n}"
+        folder = self.home / f".cache/arcaneos/spaces/{n}"
         (folder / "chrome/old").touch()
         with mock.patch.object(self.space.shutil, "rmtree"):  # as when a file cannot be deleted
             spaces.destroy(n)
@@ -445,7 +445,7 @@ class SpaceDaemonTests(unittest.TestCase):
     def test_an_app_goes_on_after_the_command_that_started_it_ends(self):
         in_space, run = load_space().in_space, self.mocks["subprocess"].run
         in_space.__globals__["subprocess"] = self.mocks["subprocess"]
-        in_space(1, "bash", "-lc", "code .", unit="t3os-space-1-app.service")
+        in_space(1, "bash", "-lc", "code .", unit="arcaneos-space-1-app.service")
         in_space(1, "openbox")
         app, own = (call.args[0] for call in run.call_args_list)
         self.assertIn("--property=ExitType=cgroup", app[:app.index("--")])
@@ -465,7 +465,7 @@ class SpaceDaemonTests(unittest.TestCase):
         self.assertEqual(set(options), {"Xvnc", "openbox", "panel"})
         x_units = [arg.split("=", 1)[1] for arg in options["Xvnc"] if arg.startswith("--unit=")]
         self.assertEqual(len(x_units), 1)
-        self.assertRegex(x_units[0], rf"^t3os-space-{n}-x-[0-9a-f]{{8}}\.service$")
+        self.assertRegex(x_units[0], rf"^arcaneos-space-{n}-x-[0-9a-f]{{8}}\.service$")
         # systemd stops units in the reverse order of After=.
         for client in ("openbox", "panel"):
             self.assertIn(f"--property=After={x_units[0]}", options[client])
@@ -816,7 +816,7 @@ class SpaceDaemonTests(unittest.TestCase):
         (self.by_key / "cut").touch()  # the power went before the text was on the disk
         (self.by_key / "session").write_text(":103\n")
         (self.by_key / "waiting.4").write_text(":104\n")
-        chrome = self.home / ".cache/t3os/spaces/3/chrome"
+        chrome = self.home / ".cache/arcaneos/spaces/3/chrome"
         chrome.mkdir(parents=True)
         shares = threading.Event()
         with mock.patch.object(self.space, "Server") as server, mock.patch.object(self.space.os, "chmod"), \
@@ -848,7 +848,7 @@ class SpaceDaemonTests(unittest.TestCase):
                 self.assertEqual(spaces.live, {})
 
 
-@unittest.skipUnless(sys.platform == "linux" and sys.version_info >= (3, 10), "t3os-space runs only on the box")
+@unittest.skipUnless(sys.platform == "linux" and sys.version_info >= (3, 10), "arcaneos-space runs only on the box")
 class SweepTests(unittest.TestCase):
     def test_finds_the_apps_of_a_screen_but_no_agent_with_its_own_screen(self):
         space = load_space()
@@ -910,7 +910,7 @@ class SweepTests(unittest.TestCase):
             self.assertEqual({roles[pid] for pid in space.on_display(n)}, {"app"})
 
 
-@unittest.skipUnless(sys.platform == "linux" and sys.version_info >= (3, 10), "t3os-space runs only on the box")
+@unittest.skipUnless(sys.platform == "linux" and sys.version_info >= (3, 10), "arcaneos-space runs only on the box")
 class SilentViewerTests(unittest.TestCase):
     """The viewer that keeps a screen at full speed, against a small VNC server."""
 
@@ -921,7 +921,7 @@ class SilentViewerTests(unittest.TestCase):
         self.space = load_space()
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        config = Path(tmp.name, ".config/t3os")
+        config = Path(tmp.name, ".config/arcaneos")
         config.mkdir(parents=True)
         self.password = config / "vncpasswd"
         self.password.write_bytes(bytes.fromhex("dbd83cfd727a1458"))  # vncpasswd -f <<<password

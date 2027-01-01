@@ -1,17 +1,17 @@
 #!/bin/sh
-# Picks the disk for t3os and writes it into /autoinstall.yaml, which the installer
+# Picks the disk for arcaneos and writes it into /autoinstall.yaml, which the installer
 # reads again after this script. Until then that file names a disk that does not
 # exist, so a failure here cannot erase anything.
 # Only the explicit ERASE menu entry may overwrite a disk with data.
 # Do not mount existing filesystems or activate their volume groups.
 set -eu
 
-draw() { sh /cdrom/t3os/screen.sh "$@" || true; }
+draw() { sh /cdrom/arcaneos/screen.sh "$@" || true; }
 stop() { # <code> <title> <what is wrong> [<what to do>]...
-  echo "t3os: $1: $3 Nothing was erased." >&2
+  echo "arcaneos: $1: $3 Nothing was erased." >&2
   draw stop "$@"
   shift 3
-  [ $# -eq 0 ] || printf '%s\n' "$@" | sed 's/^/t3os: /' >&2
+  [ $# -eq 0 ] || printf '%s\n' "$@" | sed 's/^/arcaneos: /' >&2
   exit 1
 }
 describe() { echo "/dev/$1 ($(lsblk -dno SIZE,MODEL "/dev/$1" | awk '{ $1 = $1; print }'))"; }
@@ -46,7 +46,7 @@ done | sort -k1,1n -k2,2nr)
 size=$(echo "$disks" | head -n 1 | cut -d' ' -f2)
 target=$(echo "$disks" | head -n 1 | cut -d' ' -f3)
 [ "$size" -ge 30000000000 ] || stop DISK-TOO-SMALL "THE DISK IS TOO SMALL" \
-  "$(describe "$target") is too small. t3os needs a disk of 30 GB or more." "Use a PC with a larger disk."
+  "$(describe "$target") is too small. arcaneOS needs a disk of 30 GB or more." "Use a PC with a larger disk."
 # ERASE cannot ask which disk to take, so it works only when there is one.
 names=$(echo "$disks" | cut -d' ' -f3)
 several() { # <code> <title>
@@ -56,7 +56,7 @@ $(for disk in $names; do describe "$disk"; done)" \
     "Start the installer again. Press the down arrow within 5 seconds, and pick ERASE."
 }
 
-if ! grep -Eq '(^| )t3os\.erase( |$)' /proc/cmdline; then
+if ! grep -Eq '(^| )arcaneos\.erase( |$)' /proc/cmdline; then
   # A whole-disk filesystem can have no partitions. Check both the device
   # tree and the signatures. A failed probe must stop the unattended install.
   for disk in $names; do
@@ -65,8 +65,8 @@ if ! grep -Eq '(^| )t3os\.erase( |$)' /proc/cmdline; then
     [ "$children" != "$disk" ] || [ -n "$signatures" ] || continue
     [ "$names" = "$target" ] || several DISKS-NOT-EMPTY "THIS PC HAS SEVERAL DISKS, AND ONE HAS DATA ON IT"
     stop DISK-NOT-EMPTY "THIS PC ALREADY HAS DATA ON ITS DISK" "$(describe "$disk") is not empty." \
-      "If t3os just finished installing: remove the USB drive, and press Ctrl+Alt+Del." \
-      "If you want to delete everything on this disk and install t3os: press Ctrl+Alt+Del. At the menu, press the down arrow within 5 seconds, and pick ERASE."
+      "If arcaneOS just finished installing: remove the USB drive, and press Ctrl+Alt+Del." \
+      "If you want to delete everything on this disk and install arcaneOS: press Ctrl+Alt+Del. At the menu, press the down arrow within 5 seconds, and pick ERASE."
   done
 elif [ "$names" != "$target" ]; then
   several SEVERAL-DISKS "THIS PC HAS MORE THAN ONE INTERNAL DISK"
@@ -81,13 +81,16 @@ nvram=true vars=/sys/firmware/efi/efivars
 room=$(stat -f -c '%b %a' "$vars" 2>/dev/null) || room="0 0"
 if mountpoint -q "$vars" && [ "${room% *}" -gt 0 ] && [ "${room#* }" -lt 4096 ]; then
   nvram=false
-  echo "t3os: the firmware has only ${room#* } bytes for a boot entry. GRUB goes only into EFI/BOOT."
+  echo "arcaneos: the firmware has only ${room#* } bytes for a boot entry. GRUB goes only into EFI/BOOT."
   mount -o remount,ro "$vars" || stop NO-BOOT-ENTRY "THE PC CANNOT STORE A BOOT ENTRY" \
     "Its firmware has no room for one." "Open the firmware setup of the PC, load the default settings, and try again."
 fi
 
-echo "t3os: installing on $(describe "$target"). Other disks stay as they are."
+# Nothing is erased yet, so there is time to ask.
+bash /cdrom/arcaneos/network.sh || true
+
+echo "arcaneos: installing on $(describe "$target"). Other disks stay as they are."
 config=$(sed "s|@DISK@|/dev/$target|; s|update_nvram: true|update_nvram: $nvram|" /autoinstall.yaml)
 printf '%s\n' "$config" >/autoinstall.yaml
-describe "$target" >/run/t3os/disk || true
+describe "$target" >/run/arcaneos/disk || true
 draw step 2

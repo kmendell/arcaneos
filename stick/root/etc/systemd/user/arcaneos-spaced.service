@@ -1,0 +1,18 @@
+# Agent screens daemon: creates a private screen per agent session and deletes
+# it 30 minutes after the session's connection closes. See /usr/local/bin/arcaneos-space.
+[Unit]
+Description=Agent screens daemon (arcaneos-space)
+Wants=arcaneos-wm.service
+After=arcaneos-wm.service
+
+[Service]
+# See arcaneos-display.service.
+ExecCondition=/bin/sh -c 'u=$$(sed -n s/^ARCANEOS_USER=//p /etc/arcaneos/settings); [ "$$u" = %u ] || ! id "$$u" >/dev/null 2>&1'
+ExecStart=/usr/bin/python3 /usr/local/bin/arcaneos-space daemon
+# Not on-failure: a SIGTERM from another program counts as a clean end, and then no agent gets a
+# screen until somebody starts this again. `systemctl --user stop` still stops it.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

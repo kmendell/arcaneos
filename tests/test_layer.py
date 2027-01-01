@@ -56,15 +56,15 @@ class LayerTests(unittest.TestCase):
         for name, text in {"curl": CURL, "xorriso": XORRISO, "sleep": "#!/bin/sh\n"}.items():
             (self.tmp / "path" / name).write_text(text)
             (self.tmp / "path" / name).chmod(0o755)
-        self.file = self.cache / "t3os-packages.squashfs"
+        self.file = self.cache / "arcaneos-packages.squashfs"
 
     def release(self):
-        (self.stick / "layer.sha256").write_text(f"{hashlib.sha256(LAYER).hexdigest()}  t3os-packages.squashfs")  # no newline
+        (self.stick / "layer.sha256").write_text(f"{hashlib.sha256(LAYER).hexdigest()}  arcaneos-packages.squashfs")  # no newline
 
     def build(self, *args, **env):
         return subprocess.run([self.stick / "build.sh", *args], capture_output=True, text=True, env={
-            "PATH": f"{self.tmp}/path:{os.environ['PATH']}", "HOME": str(self.tmp), "T3OS_USER": "tester",
-            "T3OS_TIMEZONE": "UTC", "SSH_KEYS_FILE": str(self.tmp / "id.pub"), **env})
+            "PATH": f"{self.tmp}/path:{os.environ['PATH']}", "HOME": str(self.tmp), "ARCANEOS_USER": "tester",
+            "ARCANEOS_TIMEZONE": "UTC", "SSH_KEYS_FILE": str(self.tmp / "id.pub"), **env})
 
     def urls(self):
         log = self.tmp / "urls"
@@ -77,19 +77,19 @@ class LayerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"{self.file} is ready", result.stdout)
         self.assertEqual(self.file.read_bytes(), LAYER)
-        self.assertEqual(self.urls(), ["https://github.com/kmendell/t3os/releases/download/v1.2.3/t3os-packages.squashfs"])
+        self.assertEqual(self.urls(), ["https://github.com/kmendell/t3os/releases/download/v1.2.3/arcaneos-packages.squashfs"])
 
     def test_a_wrong_file_stops_the_build(self):
         self.release()
         result = self.build("fetch", BROKEN="other")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("wrong checksum", result.stderr)
-        self.assertEqual(list(self.cache.glob("t3os-packages*")), [])
+        self.assertEqual(list(self.cache.glob("arcaneos-packages*")), [])
 
     def test_no_layer_without_a_download(self):
         self.assertEqual(self.build("fetch").returncode, 0)  # a clone
         self.release()
-        self.assertEqual(self.build("fetch", T3OS_LAYER="none").returncode, 0)
+        self.assertEqual(self.build("fetch", ARCANEOS_LAYER="none").returncode, 0)
         self.assertEqual(self.urls(), [])
         result = self.build("fetch", OFFLINE="1")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -125,8 +125,8 @@ class LayerTests(unittest.TestCase):
         (self.tmp / "path/curl").write_text(
             f'#!/bin/bash\nexec {shutil.which("curl")} -q --noproxy "*" "${{@:1:$#-1}}" http://127.0.0.1:{server.server_port}/\n')
         digest = hashlib.sha256(body).hexdigest()
-        (self.stick / "layer.sha256").write_text(f"{digest}  t3os-packages.squashfs\n")
-        return starts, body, self.cache / f"t3os-packages.squashfs.{digest[:8]}.part"
+        (self.stick / "layer.sha256").write_text(f"{digest}  arcaneos-packages.squashfs\n")
+        return starts, body, self.cache / f"arcaneos-packages.squashfs.{digest[:8]}.part"
 
     def test_a_dropped_connection_goes_on_where_it_stopped(self):
         starts, body, _ = self.serve(cuts=2)
@@ -158,9 +158,9 @@ class LayerTests(unittest.TestCase):
         layer.write_bytes(LAYER)
         link = self.tmp / "link layer"
         link.symlink_to(layer)
-        result = self.build(T3OS_LAYER=str(link))
+        result = self.build(ARCANEOS_LAYER=str(link))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.t3os.squashfs ",
+        self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.arcaneos.squashfs ",
                       (self.tmp / "xorriso").read_text())
 
     def test_a_symlinked_cached_layer_is_resolved_before_the_iso_gets_it(self):
@@ -171,38 +171,38 @@ class LayerTests(unittest.TestCase):
         (self.tmp / "xorriso").unlink(missing_ok=True)
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.t3os.squashfs ",
+        self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.arcaneos.squashfs ",
                       (self.tmp / "xorriso").read_text())
 
     def test_the_iso_gets_the_layer_and_no_kernel(self):
         layer = self.tmp / "my layer"
         layer.write_bytes(LAYER)
         config = self.tmp / "build.env"
-        config.write_text('T3OS_LAYER="~/my layer"\n')
-        for env in ({"T3OS_LAYER": str(layer)}, {"T3OS_CONFIG": str(config)}):
+        config.write_text('ARCANEOS_LAYER="~/my layer"\n')
+        for env in ({"ARCANEOS_LAYER": str(layer)}, {"ARCANEOS_CONFIG": str(config)}):
             with self.subTest(env=env):
                 (self.tmp / "xorriso").unlink(missing_ok=True)
                 result = self.build(**env)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertFalse((self.cache / "stage/t3os/debs").exists())  # late.sh looks for this folder
-                self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.t3os.squashfs ", (self.tmp / "xorriso").read_text())
+                self.assertFalse((self.cache / "stage/arcaneos/debs").exists())  # late.sh looks for this folder
+                self.assertIn(f"-map {layer} /casper/ubuntu-server-minimal.ubuntu-server.arcaneos.squashfs ", (self.tmp / "xorriso").read_text())
                 self.assertEqual((self.cache / "stage/install-sources.yaml").read_text(),
-                                 SOURCES.replace("ubuntu-server.squashfs", "ubuntu-server.t3os.squashfs"))
+                                 SOURCES.replace("ubuntu-server.squashfs", "ubuntu-server.arcaneos.squashfs"))
         self.assertEqual(self.urls(), [])
 
     def test_the_settings_file_can_stop_the_download(self):
         self.release()
-        (self.tmp / "build.env").write_text("T3OS_LAYER=none\n")
-        self.assertEqual(self.build("fetch", T3OS_CONFIG=str(self.tmp / "build.env")).returncode, 0)
+        (self.tmp / "build.env").write_text("ARCANEOS_LAYER=none\n")
+        self.assertEqual(self.build("fetch", ARCANEOS_CONFIG=str(self.tmp / "build.env")).returncode, 0)
         self.assertEqual(self.urls(), [])
 
     def test_bad_input_stops_the_build(self):
         for path in ("/missing", str(self.tmp)):
-            self.assertIn(f"there is no file {path}", self.build(T3OS_LAYER=path).stderr)
+            self.assertIn(f"there is no file {path}", self.build(ARCANEOS_LAYER=path).stderr)
         (self.stick / "layer.sha256").write_text("no newline")
         self.assertIn("no SHA-256", self.build("fetch").stderr)
         (self.tmp / "sources").write_text("sources: []\n")
-        result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"))
+        result = self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("does not have the layers", result.stderr)
 
@@ -215,30 +215,30 @@ class LayerTests(unittest.TestCase):
             pass
         if subprocess.run(["bash", "-c", "[[ i =~ ^[a-z]$ ]]"], env={**os.environ, **env}, capture_output=True).returncode == 0:
             self.skipTest("no Turkish locale")
-        result = self.build(**env, T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_USER="ali",
-                            T3OS_HOSTNAME="izmir", T3OS_TIMEZONE="Europe/Istanbul", T3OS_NAME="İpek")
+        result = self.build(**env, ARCANEOS_LAYER=str(self.tmp / "id.pub"), ARCANEOS_USER="ali",
+                            ARCANEOS_HOSTNAME="izmir", ARCANEOS_TIMEZONE="Europe/Istanbul", ARCANEOS_NAME="İpek")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Europe/Istanbul", (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8"))
         result = subprocess.run(["bash", str(STICK / "secret.sh"), "tailscale"], input="example\n", text=True, capture_output=True,
-                                env={**os.environ, **env, "T3OS_HOME": str(self.tmp / "keys")})
+                                env={**os.environ, **env, "ARCANEOS_HOME": str(self.tmp / "keys")})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.tmp / "keys/secrets/tailscale").read_text(), "example")
 
     def test_settings_that_the_pc_would_refuse_stop_the_build(self):
-        layer = {"T3OS_LAYER": str(self.tmp / "id.pub")}
+        layer = {"ARCANEOS_LAYER": str(self.tmp / "id.pub")}
         # Ubuntu's installer has no old names. macOS still uses some.
         for zone, name in (("Asia/Calcutta", "Asia/Kolkata"), ("Europe/Amsterdam", "Europe/Amsterdam"), ("UTC", "Etc/UTC")):
             with self.subTest(zone=zone):
-                self.assertEqual(self.build(**layer, T3OS_TIMEZONE=zone).returncode, 0)
+                self.assertEqual(self.build(**layer, ARCANEOS_TIMEZONE=zone).returncode, 0)
                 self.assertIn(f"\ntimezone: {name}\n", (self.cache / "stage/autoinstall.yaml").read_text())
         for zone in ("Mars/Base", "europe/berlin", "Asia"):
             with self.subTest(zone=zone):
-                self.assertIn("there is no time zone", self.build(**layer, T3OS_TIMEZONE=zone).stderr)
+                self.assertIn("there is no time zone", self.build(**layer, ARCANEOS_TIMEZONE=zone).stderr)
 
     def test_a_login_name_that_yaml_reads_as_another_type_stays_a_string(self):
         for user in ("tester", "null", "true", "no", "y"):
             with self.subTest(user=user):
-                self.assertEqual(self.build(T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_USER=user).returncode, 0)
+                self.assertEqual(self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"), ARCANEOS_USER=user).returncode, 0)
                 text = (self.cache / "stage/autoinstall.yaml").read_text()
                 self.assertIn(f'\n  username: "{user}"\n', text)
 
@@ -246,10 +246,10 @@ class LayerTests(unittest.TestCase):
         config = self.tmp / "build.env"
         # YAML rejects a literal U+0080 and folds a literal U+0085 into a space.
         for name, quoted in (("Ana 🎉", "Ana 🎉"), ("Ana\u0080\u0085B", r"Ana\u0080\u0085B")):
-            config.write_text(f'T3OS_NAME="{name}"\n', encoding="utf-8")
-            for env in ({"T3OS_NAME": name}, {"T3OS_CONFIG": str(config)}):
+            config.write_text(f'ARCANEOS_NAME="{name}"\n', encoding="utf-8")
+            for env in ({"ARCANEOS_NAME": name}, {"ARCANEOS_CONFIG": str(config)}):
                 with self.subTest(name=name, env=env):
-                    result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), PYTHONIOENCODING="latin-1", **env)
+                    result = self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"), PYTHONIOENCODING="latin-1", **env)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     text = (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8")
                     self.assertIn(f'\n  realname: "{quoted}"\n', text)
@@ -258,17 +258,17 @@ class LayerTests(unittest.TestCase):
         for name, good in (("Sam :)", False), ("Sam\tB", False), ("Sam\r", False), ("Sam\nB", False),
                            ("Sam\x1b", False), ("Sam\x7f", False), ("O'Brien, Sam", True), ("José\u0080 🎉", True), ("", True)):
             with self.subTest(name=name):
-                result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_NAME=name)
+                result = self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"), ARCANEOS_NAME=name)
                 self.assertEqual(result.returncode == 0, good, result.stderr)
                 self.assertEqual("cannot have a colon or a control character" in result.stderr, not good)
 
     def test_names_survive_a_computer_without_utf8(self):
         config = self.tmp / "build.env"
-        config.write_text('T3OS_NAME="Zoë 🎉"\n', encoding="utf-8")
+        config.write_text('ARCANEOS_NAME="Zoë 🎉"\n', encoding="utf-8")
         # The second one stands in for a computer with a Latin-1 locale.
         for env in ({"PYTHONIOENCODING": "latin-1"}, {"LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}):
             with self.subTest(env=env):
-                result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), T3OS_CONFIG=str(config), **env)
+                result = self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"), ARCANEOS_CONFIG=str(config), **env)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn('realname: "Zoë 🎉"', (self.cache / "stage/autoinstall.yaml").read_text(encoding="utf-8"))
 
@@ -276,22 +276,22 @@ class LayerTests(unittest.TestCase):
         keys = self.tmp / "keys"
         keys.write_text('# mine\n\nssh-ed25519 AAAA test\nfrom="10.0.0.0/8" ssh-ed25519 BBBB\n')
         for file, warns in ((keys, True), (self.tmp / "id.pub", False)):
-            result = self.build(T3OS_LAYER=str(self.tmp / "id.pub"), SSH_KEYS_FILE=str(file))
+            result = self.build(ARCANEOS_LAYER=str(self.tmp / "id.pub"), SSH_KEYS_FILE=str(file))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual("skipped 1 lines" in result.stderr, warns)
 
     def test_a_failed_build_leaves_no_iso(self):
-        layer = {"T3OS_LAYER": str(self.tmp / "id.pub")}
+        layer = {"ARCANEOS_LAYER": str(self.tmp / "id.pub")}
         result = self.build(**layer, FULL="1")
         self.assertIn("could not write the ISO", result.stderr)
-        self.assertEqual(list(self.cache.glob("t3os-*.iso*")), [])
+        self.assertEqual(list(self.cache.glob("arcaneos-*.iso*")), [])
         self.assertEqual(self.build(**layer).returncode, 0)
-        self.assertEqual(len(list(self.cache.glob("t3os-*.iso"))), 1)
+        self.assertEqual(len(list(self.cache.glob("arcaneos-*.iso"))), 1)
 
     def test_the_layer_and_first_boot_install_the_same_packages(self):
-        lists = re.findall(r"^(\w+)=", (STICK / "root/usr/local/lib/t3os/packages.sh").read_text(), re.M)
+        lists = re.findall(r"^(\w+)=", (STICK / "root/usr/local/lib/arcaneos/packages.sh").read_text(), re.M)
         layer = (STICK / "layer.sh").read_text()
-        box = "".join((STICK / "root/usr/local/sbin" / name).read_text() for name in ("t3os-firstboot", "t3os-desktop-setup"))
+        box = "".join((STICK / "root/usr/local/sbin" / name).read_text() for name in ("arcaneos-firstboot", "arcaneos-desktop-setup"))
         self.assertGreater(len(lists), 5)
         for name in lists:
             self.assertRegex(layer, rf"\$\{{?{name}\b")
@@ -302,7 +302,7 @@ class LayerTests(unittest.TestCase):
         apt = self.tmp / "apt"
         (apt / "sources.list.d").mkdir(parents=True)
         key, source = apt / "keyrings/githubcli-archive-keyring.gpg", apt / "sources.list.d/github-cli.list"
-        text = (STICK / "root/usr/local/lib/t3os/packages.sh").read_text().replace("/etc/apt", str(apt))
+        text = (STICK / "root/usr/local/lib/arcaneos/packages.sh").read_text().replace("/etc/apt", str(apt))
         curl = 'curl() ( [ "$2" != -o ] || exec >"$3"; printf "$BODY"; exit "$STATUS" )'
 
         def add(body, status):

@@ -1,11 +1,11 @@
 # Contributing
 
-t3os is small on purpose.
+arcaneOS is small on purpose.
 
 We are much more bottlenecked by review capacity than we are creativity, tokens or code. It
 takes more effort to review a PR than it does to create one in the vast majority of cases.
 
-So who should contribute? People who run t3os and hit a specific bug themselves.
+So who should contribute? People who run arcaneOS and hit a specific bug themselves.
 
 Things we are explicitly NOT interested in (and we will close):
 
@@ -26,7 +26,7 @@ free to fork.
 [issue form](https://github.com/kmendell/t3os/issues/new/choose), and say which PC you have.
 If we ask for more information and get no reply in 7 days, the issue is closed.
 
-An agent on the PC can also send `t3os feedback`. That is private and anonymous, so we cannot
+An agent on the PC can also send `arcaneos feedback`. That is private and anonymous, so we cannot
 answer it. Open an issue if you want an answer.
 
 Then help us find things we can close.
@@ -47,7 +47,7 @@ rules can still be closed. We do not owe a review or a merge.
 ### Fix a bug
 
 A PR must fix a bug. A crash, a regression, a real performance problem, and wrong docs are bugs.
-A change to how t3os behaves is a feature, even when the PR calls it a fix.
+A change to how arcaneOS behaves is a feature, even when the PR calls it a fix.
 
 A small fix for an obvious bug needs no issue. For a larger fix, link the issue that shows the
 bug. A maintainer can ask you to open a PR that is not a bug fix. Link the request.
@@ -65,7 +65,7 @@ evidence. Upload screenshots to the PR. Do not commit them.
 ### The system on the PC
 
 Agents install the newest release as root on people's PCs. So a change to the system there is
-Theo's call: `stick/root`, the installer, storage, the firewall, SSH, `sudo` and updates.
+the maintainer's call: `stick/root`, the installer, storage, the firewall, SSH, `sudo` and updates.
 
 It also needs proof from a real PC, or from a VM with `tests/vm-install.sh`. Say which one, what
 you ran, and what you saw. If you could not run it, say so.
@@ -110,7 +110,7 @@ A change to `stick/layer.sh` or to the package lists also needs the test with a 
 
 ```sh
 stick/layer.sh
-T3OS_LAYER=$PWD/stick/.cache/t3os-packages.squashfs tests/vm-install.sh
+ARCANEOS_LAYER=$PWD/stick/.cache/arcaneos-packages.squashfs tests/vm-install.sh
 ```
 
 The Release workflow builds the layer in the same way, tests it, and publishes that file.

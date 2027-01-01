@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up GitHub on a t3os box from the setup machine: a gh login of its own, which
+# Sets up GitHub on an arcaneOS box from the setup machine: a gh login of its own, which
 # the user approves in a browser, a GitHub SSH key that stays on the box, a git identity,
 # and pushes over SSH. With SIGN=1, commits and tags are signed with that key,
 # registered on GitHub as a signing key, so they show Verified.

@@ -2,7 +2,9 @@
 
 import json
 import os
+import pty
 import re
+import select
 import shutil
 import subprocess
 import tarfile
@@ -14,7 +16,7 @@ from pathlib import Path
 STICK = Path(__file__).resolve().parents[1] / "stick"
 GUARD = (STICK / "early.sh").read_text().replace("/proc/cmdline", "/dev/stdin") \
     .replace("/autoinstall.yaml", '"$answers"').replace("/sys/block", "$sys").replace("/sys/dev/block", "$sys/dev/block") \
-    .replace("sh /cdrom/t3os/screen.sh", ":").replace("/run/t3os/disk", "$sys/disk")
+    .replace("sh /cdrom/arcaneos/screen.sh", ":").replace("/run/arcaneos/disk", "$sys/disk")
 # $full is the disk with data, and $layout says what is on it.
 PROBES = r"""
 udevadm() { :; }
@@ -45,7 +47,7 @@ USB_SSD = "sdd disk 2000000000000 0 usb"
 
 
 class DiskGuardTests(unittest.TestCase):
-    def install(self, *disks, flag="t3os.auto", full="", layout="partitions", boot="8:1", stick=STICK_DISK, room=""):
+    def install(self, *disks, flag="arcaneos.auto", full="", layout="partitions", boot="8:1", stick=STICK_DISK, room=""):
         """The disk that early.sh gives to the installer, or its message when it stops."""
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp, "autoinstall.yaml")
@@ -93,11 +95,11 @@ class DiskGuardTests(unittest.TestCase):
         # Not every stick says that it is USB. Here it is also the largest SSD.
         stick = "sda disk 2000000000000 0 sata"
         for boot in ("8:0", "8:1", "252:0", "8:1\n  8:1"):  # a whole disk, a partition, Ventoy, and mounted twice
-            for flag in ("t3os.auto", "t3os.erase"):
+            for flag in ("arcaneos.auto", "arcaneos.erase"):
                 with self.subTest(boot=boot, flag=flag):
                     self.assertEqual(self.install(NVME, flag=flag, boot=boot, stick=stick), "nvme0n1")
         for boot in ("", "0:35", "8:1\n252:9"):  # no mount, a copy in memory, two different mounts
-            for flag in ("t3os.auto", "t3os.erase"):
+            for flag in ("arcaneos.auto", "arcaneos.erase"):
                 with self.subTest(boot=boot, flag=flag):
                     self.assertIn("BOOT-DRIVE-UNKNOWN: ", self.install(flag=flag, boot=boot, stick=stick))
 
@@ -114,13 +116,13 @@ class DiskGuardTests(unittest.TestCase):
         self.assertIn("pick ERASE", message)
 
     def test_erase_stops_and_names_the_disks_when_there_is_more_than_one(self):
-        for flag in ("t3os.auto", "t3os.erase"):
+        for flag in ("arcaneos.auto", "arcaneos.erase"):
             message = self.install(NVME, HARD_DISK, USB_SSD, full="sdc", flag=flag)
-            self.assertIn({"t3os.auto": "DISKS-NOT-EMPTY: ", "t3os.erase": "SEVERAL-DISKS: "}[flag], message)
+            self.assertIn({"arcaneos.auto": "DISKS-NOT-EMPTY: ", "arcaneos.erase": "SEVERAL-DISKS: "}[flag], message)
             self.assertIn("/dev/nvme0n1 (1T Disk)\n/dev/sdc (1T Disk)", message)
             self.assertIn("disconnect each disk that you want to keep", message)
             self.assertNotIn("sdd", message)  # a USB drive is not in the way
-        self.assertEqual(self.install(NVME, USB_SSD, full="nvme0n1", flag="t3os.erase"), "nvme0n1")
+        self.assertEqual(self.install(NVME, USB_SSD, full="nvme0n1", flag="arcaneos.erase"), "nvme0n1")
 
     def test_takes_the_largest_internal_ssd_or_else_the_largest_disk(self):
         card, emmc = "mmcblk1 disk 256000000000 0 mmc", "mmcblk0 disk 62000000000 0 mmc"
@@ -130,7 +132,7 @@ class DiskGuardTests(unittest.TestCase):
                             ((emmc, card, *tiny), "mmcblk0"), ((cache, HARD_DISK), "sdc"), ((small, cache), "sdf")):
             with self.subTest(pick=pick):
                 self.assertEqual(self.install(*disks), pick)
-        for flag in ("t3os.auto", "t3os.erase"):
+        for flag in ("arcaneos.auto", "arcaneos.erase"):
             self.assertIn("NO-DISK: ", self.install(USB_SSD, card, *tiny, flag=flag))
             self.assertIn("/dev/sdg (1T Disk) is too small.", self.install(USB_SSD, small, flag=flag))
 
@@ -164,14 +166,14 @@ curtin.util.ProcessExecutionError: Unexpected error while running command.
 Exit code: 1
 Stderr: ''
 finish: subiquity/Late/run: Command returned non-zero exit status 1.
-  running sh /cdrom/t3os/screen.sh failed
+  running sh /cdrom/arcaneos/screen.sh failed
 """
-        early, ubuntu, t3os = (self.draw(("step", at), ("failed",), log=log) for at in "123")
-        for text, code in ((early, "CHECK-FAILED"), (ubuntu, "UBUNTU-FAILED"), (t3os, "T3OS-FAILED")):
+        early, ubuntu, arcaneos = (self.draw(("step", at), ("failed",), log=log) for at in "123")
+        for text, code in ((early, "CHECK-FAILED"), (ubuntu, "UBUNTU-FAILED"), (arcaneos, "ARCANEOS-FAILED")):
             self.assertIn(f"Code {code}.", text)
             self.assertIn("last error was:\n\n  cp: cannot stat '/cdrom/pool/a.deb': No such file", re.sub(r" +\n", "\n", text))
         self.assertIn("Nothing was erased.", early)
-        for text in (ubuntu, t3os):  # never promise this after the install began
+        for text in (ubuntu, arcaneos):  # never promise this after the install began
             self.assertNotIn("Nothing was erased", text)
             self.assertIn("Treat its old data as gone.", " ".join(text.split()))
 
@@ -180,7 +182,7 @@ finish: subiquity/Late/run: Command returned non-zero exit status 1.
  subiquity/Install/install/curtin_install: installing missing packages
 {}
 subiquity/Error/run:
- subiquity/Error/run/command_0: sh /cdrom/t3os/screen.sh failed
+ subiquity/Error/run/command_0: sh /cdrom/arcaneos/screen.sh failed
 """
         with tempfile.TemporaryDirectory() as tmp:
             journalctl = Path(tmp, "journalctl")  # -F lists the tags, and -t picks one
@@ -193,7 +195,7 @@ esac
             journalctl.chmod(0o755)
             env = {"LOG": "", "JOURNAL": tmp, "PATH": f"{tmp}:{os.environ['PATH']}"}
             Path(tmp, "subiquity_echo.7").write_text("policy-rc.d returned 101, not running 'restart ssh.socket'\n"
-                                                   "install: No such file or directory\n  running sh /cdrom/t3os/screen.sh failed\n")
+                                                   "install: No such file or directory\n  running sh /cdrom/arcaneos/screen.sh failed\n")
             for event, shown in (
                 ("subiquity/Install/install: Failed to use fsimage: 'a.squashfs'", "Failed to use fsimage: 'a.squashfs'"),
                 # Our script says more than the event about it.
@@ -262,13 +264,13 @@ class StageTests(unittest.TestCase):
             (bin_dir / "curl").write_text("#!/bin/sh\nexit 1\n")
             (bin_dir / "curl").chmod(0o755)
             env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "HOME": str(tmp), "BASE_ISO": "unused",
-                   "T3OS_USER": "tester", "T3OS_HOME": str(tmp / "keys"), "SSH_KEYS_FILE": str(tmp / "id.pub")}
+                   "ARCANEOS_USER": "tester", "ARCANEOS_HOME": str(tmp / "keys"), "SSH_KEYS_FILE": str(tmp / "id.pub")}
             subprocess.run(["bash", "-c", 'umask 077; chmod -R go= "$1/root"; exec "$1/build.sh"', "stage", stick],
                            env=env, capture_output=True)
-            stage = stick / ".cache/stage/t3os"
+            stage = stick / ".cache/stage/arcaneos"
             self.assertTrue((stage / "debs").is_dir(), "the build stopped before the downloads")
             mode = lambda path: path.stat().st_mode & 0o777
-            guide = stage / "root/usr/local/share/t3os/guide"
+            guide = stage / "root/usr/local/share/arcaneos/guide"
             for path in [stage / "root", *(stage / "root").rglob("*")]:
                 source = stick / "root" / path.relative_to(stage / "root")
                 if not source.exists():  # build.sh adds these from outside root/
@@ -277,11 +279,63 @@ class StageTests(unittest.TestCase):
                                   if s.exists())
                 runs = path.is_dir() or mode(source) & 0o100
                 self.assertEqual(mode(path), 0o755 if runs else 0o644, path)
-            self.assertTrue(mode(stage / "root/usr/local/bin/t3os-doctor") & 0o100)
+            self.assertTrue(mode(stage / "root/usr/local/bin/arcaneos-doctor") & 0o100)
             self.assertTrue((guide / "README.md").is_file())
             self.assertIn("a" * 40, (guide / "VERSION").read_text())
             self.assertEqual(mode(stage / "ssh_host_ed25519_key"), 0o600)
             self.assertEqual(mode(stick / ".cache"), 0o700)
+
+
+class AddressTests(unittest.TestCase):
+    """What network.sh asks, on a terminal of its own."""
+
+    def answer(self, *steps, template="192.168.1.50/24", wait="20"):
+        """Each step is a text to wait for, and the keys to press then. Returns netplan.yaml."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("network.sh", "screen.sh"):
+                shutil.copy(STICK / name, tmp)
+            (tmp / "settings").write_text(f"ARCANEOS_IP_TEMPLATE={template}\n")
+            (tmp / "net/enp1s0/device").mkdir(parents=True)
+            (tmp / "net/enp1s0/address").write_text("02:00:00:00:00:01\n")
+            screen, terminal = pty.openpty()
+            self.addCleanup(os.close, screen)
+            env = {"PATH": os.environ["PATH"], "TERMINAL": os.ttyname(terminal), "STATE": str(tmp), "NET": str(tmp / "net"), "WAIT": wait}
+            script = subprocess.Popen(["bash", tmp / "network.sh"], env=env, stdin=subprocess.DEVNULL)
+            self.addCleanup(script.kill)
+            shown = b""
+            for text, keys in steps:
+                end = time.monotonic() + 20
+                while text.encode() not in shown:
+                    self.assertTrue(select.select([screen], [], [], max(0, end - time.monotonic()))[0], (text, shown))
+                    shown += os.read(screen, 4096)
+                shown = shown.split(text.encode(), 1)[1]
+                time.sleep(0.3)  # until it reads the keyboard
+                os.write(screen, keys.encode())
+            self.assertEqual(script.wait(20), 0)
+            os.close(terminal)
+            self.assertFalse((tmp / "asking").exists())
+            file = tmp / "netplan.yaml"
+            return file.read_text() if file.exists() else None
+
+    def test_without_an_answer_the_pc_uses_dhcp(self):
+        self.assertIsNone(self.answer(wait="0.2"))
+        self.assertIsNone(self.answer(("Press any key", "x"), ("IP address: ", "\x15\r")))  # Ctrl+U clears the line
+
+    def test_enter_takes_what_is_shown(self):
+        text = self.answer(("Press any key", "\x1b[A"), ("IP address: ", "\r"), ("Gateway: ", "\r"), ("DNS server: ", "\r"), ("Press Enter", "\r"))
+        for line in ('match: {macaddress: "02:00:00:00:00:01"}', 'addresses: ["192.168.1.50/24"]', 'via: "192.168.1.1"', "addresses: ['192.168.1.1']"):
+            self.assertIn(line, text)
+
+    def test_a_mistake_asks_again(self):
+        text = self.answer(("Press any key", " "), ("IP address: ", "\x15192.168.1.300/24\r"), ("is not an IP address", ""),
+                           ("IP address: ", "\x15192.168.1.9\r"), ("Add the size", ""), ("IP address: ", "/24\r"),
+                           ("Gateway: ", "\x158.8.8.8\r"), ("DNS server: ", "\r"), ("must be another address", ""),
+                           ("IP address: ", "\r"), ("Gateway: ", "\x15192.168.1.254\r"), ("DNS server: ", "\x151.1.1.1, 9.9.9.9\r"),
+                           ("Press Enter", "\r"))
+        self.assertIn('addresses: ["192.168.1.9/24"]', text)
+        self.assertIn('via: "192.168.1.254"', text)
+        self.assertIn("addresses: ['1.1.1.1', '9.9.9.9']", text)
 
 
 class StorageTests(unittest.TestCase):
@@ -305,7 +359,7 @@ lvcreate() {
 make_data_volumes
 """
         result = subprocess.run(
-            ["bash", "-c", script, "storage", STICK / "root/usr/local/lib/t3os/storage.sh"],
+            ["bash", "-c", script, "storage", STICK / "root/usr/local/lib/arcaneos/storage.sh"],
             env={"remaining": str(free), "existing": existing, "in_root": str(in_root)}, text=True, capture_output=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -349,7 +403,7 @@ echo "$swap"
                                       (500, 64, 62, False), (1800, 64, 64, False)):
             with self.subTest(disk=disk, ram=ram):
                 result = subprocess.run(
-                    ["bash", "-c", script, "storage", STICK / "root/usr/local/lib/t3os/storage.sh"],
+                    ["bash", "-c", script, "storage", STICK / "root/usr/local/lib/arcaneos/storage.sh"],
                     env={"group_gib": str(disk), "ram_gib": str(ram)}, text=True, capture_output=True)
                 self.assertEqual(result.stdout, f"-l {size}g /swap.img\n/swap.img\n" if file else
                                  f"-y -n swap -L {size}g ubuntu-vg-1\n/dev/ubuntu-vg-1/swap\n", result.stderr)
@@ -357,12 +411,12 @@ echo "$swap"
 
 class FirstBootTests(unittest.TestCase):
     def test_every_pc_gets_a_name(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         name = "name() {" + text.split("\nname() {", 1)[1].split("\n}\n", 1)[0] + "\n}\n"
         script = "set -euo pipefail\nhostnamectl() { echo $2; }\nsed() { :; }\nsystemctl() { :; }\n" + name.replace("/sys/class/net", "$PWD/net") \
             .replace("/etc/machine-id", "machine-id").replace("/etc/hosts", "hosts") + "name"
-        for cards, host in ((("enp1s0", "wlp2s0", "enx00aa"), "t3os-0001"), (("wlp2s0", "enx00aa"), "t3os-0002"),
-                            (("eth0", "enx00aa"), "t3os-0003"), (("enx00aa", "lo"), "t3os-0004"), (("lo",), "t3os-cdef")):
+        for cards, host in ((("enp1s0", "wlp2s0", "enx00aa"), "arcaneos-0001"), (("wlp2s0", "enx00aa"), "arcaneos-0002"),
+                            (("eth0", "enx00aa"), "arcaneos-0003"), (("enx00aa", "lo"), "arcaneos-0004"), (("lo",), "arcaneos-cdef")):
             with self.subTest(cards=cards), tempfile.TemporaryDirectory() as tmp:
                 Path(tmp, "machine-id").write_text("0123456789abcdef\n")
                 Path(tmp, "net").mkdir()
@@ -371,14 +425,14 @@ class FirstBootTests(unittest.TestCase):
                         Path(tmp, "net", card).mkdir()
                         Path(tmp, "net", card, "address").write_text(f"02:00:00:00:00:{number:02}\n")
                 result = subprocess.run(["bash", "-c", script], cwd=tmp, text=True, capture_output=True, env={
-                    "T3OS_HOSTNAME": "", "T3OS_HOSTNAME_PREFIX": "t3os", "T3OS_LOCK_PASSWORD": "0", "PATH": os.environ["PATH"]})
+                    "ARCANEOS_HOSTNAME": "", "ARCANEOS_HOSTNAME_PREFIX": "arcaneos", "ARCANEOS_LOCK_PASSWORD": "0", "PATH": os.environ["PATH"]})
                 self.assertEqual(result.stdout.strip(), host, result.stderr)
 
     def test_a_blocked_website_stops_only_its_own_step(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         steps = text.split("\nfinished=()", 1)[1].split("\n# Use the same tools", 1)[0]
         script = "set -Eeuo pipefail\nstate=$PWD\nagetty() { :; }\nfinished=()" + \
-            steps.replace("/usr/local/lib/t3os/console", ":") + r"""
+            steps.replace("/usr/local/lib/arcaneos/console", ":") + r"""
 good() { echo fine; }
 blocked() { echo "curl: (6) Could not resolve host: example.com" >&2; false; echo "after the error"; }
 sync() { [[ -e good.done ]] || touch good.synced; }  # before the stamp, for a power cut
@@ -399,14 +453,14 @@ echo "after the error"
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("after the error", result.stdout)
         self.assertIn(f"finished: start installing b\nfailed: blocked: {reason}\n", result.stdout, result.stderr)
-        self.assertTrue(result.stdout.endswith(f"t3os: blocked failed, retrying in 20 s: {reason}\n"), result.stdout)
+        self.assertTrue(result.stdout.endswith(f"arcaneos: blocked failed, retrying in 20 s: {reason}\n"), result.stdout)
 
     def test_the_dev_tools_install_next_to_the_other_steps(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         steps = text.split("\nfinished=()", 1)[1].split("\n# Use the same tools", 1)[0]
         lanes = "\n(\n  status()" + text.split("\n(\n  status()", 1)[1].split("\n# Try the failed steps", 1)[0]
         script = "set -Eeuo pipefail\nstate=$PWD\nagetty() { :; }\nfinished=()" + \
-            steps.replace("/usr/local/lib/t3os/console", "show") + r"""
+            steps.replace("/usr/local/lib/arcaneos/console", "show") + r"""
 sync() { :; }
 show() { [[ $1 != *"dev tools"* ]] || { echo "$minutes min: $1" >>screen; touch "shown.${1##* }"; }; }
 sleep() { command sleep 0.01; }
@@ -433,9 +487,9 @@ echo "failed: ${failed[*]-}"
                 result = subprocess.run(["bash", "-c", script], cwd=tmp, text=True, capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 lines = result.stdout.splitlines()
-                return [line for line in lines if line.startswith("t3os: ")], lines[-2:]
+                return [line for line in lines if line.startswith("arcaneos: ")], lines[-2:]
             screen, end = boot()
-            self.assertEqual(screen, [f"t3os: installing {what}" for what in (
+            self.assertEqual(screen, [f"arcaneos: installing {what}" for what in (
                 "the agent screen", "Claude Code", "Codex", "T3 Code", "dev tools (slow): Go", "dev tools (slow): Chromium")])
             self.assertEqual(Path(tmp, "screen").read_text().splitlines(), [
                 "0 min: installing dev tools (slow): Go", "0 min: installing dev tools (slow): Chromium"])
@@ -446,20 +500,20 @@ echo "failed: ${failed[*]-}"
             # The next try runs only the two steps that failed.
             Path(tmp, "online").touch()
             screen, end = boot()
-            self.assertEqual(screen[0], "t3os: installing Claude Code")
+            self.assertEqual(screen[0], "arcaneos: installing Claude Code")
             self.assertEqual(end, ["finished: start installing the agent screen installing Claude Code installing Codex "
                                    "installing T3 Code installing dev tools", "failed: "])
             self.assertEqual(Path(tmp, "tools.runs").read_text(), "ran\nran\n")
             self.assertEqual(Path(tmp, "desktop.runs").read_text(), "ran\n")
 
     def test_the_installers_stay_in_the_service(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         code = re.sub(r"^\s*#.*$", "", text, flags=re.M)
         self.assertIn("runuser -u", code)
         self.assertNotRegex(code, r"runuser (-l|--login|-) ")
 
     def test_go_install_and_cargo_install_are_on_path(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         line = re.search(r"^tool_path='([^']+)'$", text, re.M).group(1)
         with tempfile.TemporaryDirectory() as tmp:
             for folder, name in (("go/bin", "gohi"), (".cargo/bin", "rshi")):
@@ -474,10 +528,10 @@ echo "failed: ${failed[*]-}"
 
     @unittest.skipUnless(shutil.which("flock"), "needs flock")
     def test_two_steps_never_use_apt_at_the_same_time(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         steps = "one_apt() {" + text.split("\none_apt() {", 1)[1].split("\n# A power cut during", 1)[0]
-        script = "set -Eeuo pipefail\n" + steps.replace("/run/t3os-firstboot", "$PWD") \
-            .replace("/usr/local/sbin/t3os-desktop-setup", "setup") + r"""
+        script = "set -Eeuo pipefail\n" + steps.replace("/run/arcaneos-firstboot", "$PWD") \
+            .replace("/usr/local/sbin/arcaneos-desktop-setup", "setup") + r"""
 use_apt() { echo "$1 starts" >>apt; sleep 0.3; echo "$1 ends" >>apt; }
 setup() { use_apt desktop; false; echo "after the error"; }
 as_user() { case $1 in *install-deps*) use_apt playwright ;; esac; }
@@ -495,7 +549,7 @@ wait $two
         self.assertEqual(turns[0].split()[0], turns[1].split()[0])
 
     def test_failed_steps_are_tried_again_for_10_minutes(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         start = "\n[[ -e $state/retry ]]"
         block = start + text.split(start, 1)[1].split("\nfinished=()", 1)[0]
         script = "set -euo pipefail\nstate=$PWD\nstatus() { echo $1; }\nlast_line() { :; }\nfailed=($names)\n" + block
@@ -510,27 +564,27 @@ wait $two
                                  (0, True, False) if done else (1, False, True), result.stderr)
 
     def test_a_name_with_the_word_incomplete_does_not_make_the_ready_screen_yellow(self):
-        console = (STICK / "root/usr/local/lib/t3os/console").read_text() \
-            .replace("/etc/issue.d", "issue.d").replace("/usr/local/lib/t3os/release", "echo test")
+        console = (STICK / "root/usr/local/lib/arcaneos/console").read_text() \
+            .replace("/etc/issue.d", "issue.d").replace("/usr/local/lib/arcaneos/release", "echo test")
         rest = "ssh sam@incomplete-box (no Tailscale key on the stick: local network only)"
         for status, title in (
                 (f"ready: {rest}", "42m  READY "),
                 ("ready: ssh sam@box (Tailscale not joined: invalid key)", "43m  READY, BUT SOMETHING IS MISSING "),
-                (f"incomplete, desktop failed (see /var/lib/t3os/desktop.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING "),
-                (f"dev tools incomplete (see /var/lib/t3os/tools.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING ")):
+                (f"incomplete, desktop failed (see /var/lib/arcaneos/desktop.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING "),
+                (f"dev tools incomplete (see /var/lib/arcaneos/tools.log): {rest}", "43m  READY, BUT SOMETHING IS MISSING ")):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
                 subprocess.run(["bash", "-c", console, "console", status], cwd=tmp, check=True)
-                self.assertIn(title, Path(tmp, "issue.d/t3os.issue").read_text())
+                self.assertIn(title, Path(tmp, "issue.d/arcaneos.issue").read_text())
 
     def test_the_ping_says_only_that_an_install_finished(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         ping = "count_install() {" + text.split("\ncount_install() {", 1)[1].split("\nEOF\n}\n", 1)[0] + "\nEOF\n}\n"
         script = "set -Eeuo pipefail\nstate=$PWD\ntrap 'echo trapped' ERR\n" \
             'curl() { echo "${@: -1}" >>urls; cat >body; return 6; }\n' + ping + "count_install\ncount_install\necho rebooting"
         for on in ("1", "0", None):  # None: settings from before the ping
             with self.subTest(on=on), tempfile.TemporaryDirectory() as tmp:
                 result = subprocess.run(["bash", "-c", script], cwd=tmp, text=True, capture_output=True,
-                                        env={"PATH": os.environ["PATH"]} | ({"T3OS_INSTALL_PING": on} if on else {}))
+                                        env={"PATH": os.environ["PATH"]} | ({"ARCANEOS_INSTALL_PING": on} if on else {}))
                 # A failed ping does not stop first boot.
                 self.assertEqual((result.returncode, result.stdout), (0, "rebooting\n"), result.stderr)
                 self.assertEqual(Path(tmp, "body").exists(), on == "1")
@@ -636,7 +690,7 @@ class DevToolsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, code, result.stdout + result.stderr)
 
     def test_half_of_an_installer_does_not_run_in_first_boot(self):
-        text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
+        text = (STICK / "root/usr/local/sbin/arcaneos-firstboot").read_text()
         tools = "try_tool_install() {" + text.split("\ntry_tool_install() {", 1)[1].split("\n# The agent screen:", 1)[0]
         # as_user runs its commands in the same way, but as the user.
         script = """as_user() { bash -c "set -o pipefail; $1"; }\none_apt() { :; }\nsleep() { :; }\n""" + tools + "\ntools"
@@ -689,7 +743,7 @@ class AgentUpdateTests(unittest.TestCase):
                     Path(bin_dir, name).symlink_to(file)
                     if removed:
                         file.unlink()
-            result = subprocess.run(["bash", str(STICK / "root/usr/local/bin/t3os-update-agents")],
+            result = subprocess.run(["bash", str(STICK / "root/usr/local/bin/arcaneos-update-agents")],
                                     env={"HOME": tmp}, text=True, capture_output=True)
             return result, log.read_text().splitlines()
 
