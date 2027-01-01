@@ -27,8 +27,9 @@ Agents no longer take all cores of the PC.
 
 **agent-cores: each agent of T3 Code gets 4 cores**
 - Why: Go starts one compiler for each core, so two agents that build made a PC with 8 cores slow
-- Do: install `/etc/systemd/user/t3code-.scope.d/50-cpu.conf` and `/etc/arcaneos/AGENTS.md`, and run
-  `systemctl --user daemon-reload`. For another number, change `CPUQuota`: 100% is one core
+- Do: install `/etc/systemd/user/t3code-.scope.d/50-cpu.conf` and `/etc/arcaneos/AGENTS.md`. Run
+  `systemctl --user daemon-reload`, and `sudo arcaneos-desktop-setup` to give Codex the new text. For
+  another number of cores, change `CPUQuota`: 100% is one core
 - Restarts: nothing. Running agents get the limit too
 - Check: `systemctl --user show 't3code-*.scope' -p CPUQuotaPerSecUSec` prints `4s` for each agent
 
