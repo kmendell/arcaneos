@@ -264,8 +264,8 @@ echo "== arcaneos command"
 box 'arcaneos info && arcaneos update --notice && test -s ~/.cache/arcaneos/notice.json' || fail "arcaneos info or the notice does not work"
 # Port 9 has no server, so this is a PC without GitHub.
 box 'ARCANEOS_RELEASES_URL=http://127.0.0.1:9 arcaneos guide catches' | grep NVIDIA >/dev/null || fail "no guide without a network"
-box 'arcaneos feedback bug --area other --expected "a draft" --actual "on $(hostname) in $HOME/x" | tee /dev/stderr | grep -q "Nothing was sent" &&
-  ! grep -rqE "arcaneos-vm|/home/tester" ~/.local/state/arcaneos/feedback' || fail "arcaneos feedback does not make a masked draft"
+box 'arcaneos feedback bug --area other --expected "a draft" --actual "no draft" 2>&1 | grep "sends no reports" &&
+  test ! -e ~/.local/state/arcaneos/feedback' || fail "arcaneos feedback must send nothing, and keep no draft"
 
 echo "== power button"
 # The last check, because it turns the VM off. This is how Proxmox and Incus stop a VM.
