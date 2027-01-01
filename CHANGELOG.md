@@ -44,10 +44,21 @@ GoReleaser Pro is there from the start, and agents learn to stop a build complet
 - Restarts: nothing. The next build of each worktree takes longer once
 - Check: `go env GOFLAGS` prints `-trimpath`
 
+**p384-keys: no more Ed25519 keys**
+- Why: OpenSSH 10.7 advises against elliptic curves of 256 bits, such as Ed25519, until post-quantum
+  keys are practical. Those need OpenSSH 10.6 on the PC, and GitHub refuses them
+- Do: this needs the computer that made the stick. There, run `SIGN=1 stick/github.sh <host>` (without
+  `SIGN=1` if the PC does not sign commits). Then delete the old login key in the GitHub settings, but
+  keep the old signing key, or its commits lose "Verified". For the key of the PC itself, copy
+  `~/.config/arcaneos/ssh_host_ecdsa_key` to `/etc/ssh` with mode 600, install
+  `/etc/ssh/sshd_config.d/00-arcaneos.conf`, and run `sudo systemctl reload ssh`
+- Restarts: nothing. Open SSH sessions stay
+- Check: `ssh-keyscan -t ecdsa <address>` prints `ecdsa-sha2-nistp384`
+
 ### New installs only
 
-- **SSH keys are P-384,** the one for GitHub and signed commits, and those in the instructions. An
-  Ed25519 key that is there stays.
+- **SSH keys are P-384,** also the one that identifies the PC. `stick/build.sh` makes a new one in
+  `~/.config/arcaneos`, so `find.sh` finds a PC from before only after the item `p384-keys`.
 
 ## v0.1.2
 

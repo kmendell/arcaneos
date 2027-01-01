@@ -14,7 +14,7 @@ MOCKS = {
     "ip": '[ "$ROUTE" = yes ] || exit 2\necho "1.1.1.1 via 192.0.2.1 dev eth0 src 192.0.2.2"',
     "route": '[ "$ROUTE" = yes ] || exit 1\necho "  interface: en7"',
     "ipconfig": '[ "$2" = en7 ] || exit 1\necho 192.0.2.2',
-    "ssh-keyscan": 'cat >"$ARCANEOS_HOME/asked"\necho "198.51.100.8 ssh-ed25519 $KEY"',
+    "ssh-keyscan": 'cat >"$ARCANEOS_HOME/asked"\necho "198.51.100.8 ecdsa-sha2-nistp384 $KEY"',
 }
 
 
@@ -27,7 +27,7 @@ class FindTests(unittest.TestCase):
         for name, body in MOCKS.items():
             (tmp / "bin" / name).write_text("#!/bin/sh\n" + body + "\n")
             (tmp / "bin" / name).chmod(0o755)
-        (tmp / "ssh_host_ed25519_key.pub").write_text("ssh-ed25519 MATCH\n")
+        (tmp / "ssh_host_ecdsa_key.pub").write_text("ecdsa-sha2-nistp384 MATCH\n")
         env = dict(HOME=str(tmp), ARCANEOS_HOME=str(tmp), PATH=f"{tmp}/bin:{os.environ['PATH']}",
                    SYSTEM=system, ROUTE=route, KEY=key)
         result = subprocess.run(["bash", str(STICK / "find.sh")], env=env, capture_output=True, text=True)

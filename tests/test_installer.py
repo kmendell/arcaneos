@@ -283,7 +283,7 @@ class StageTests(unittest.TestCase):
             self.assertTrue(mode(stage / "root/usr/local/bin/arcaneos-doctor") & 0o100)
             self.assertTrue((guide / "README.md").is_file())
             self.assertIn("a" * 40, (guide / "VERSION").read_text())
-            self.assertEqual(mode(stage / "ssh_host_ed25519_key"), 0o600)
+            self.assertEqual(mode(stage / "ssh_host_ecdsa_key"), 0o600)
             self.assertEqual(mode(stick / ".cache"), 0o700)
 
 

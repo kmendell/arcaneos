@@ -44,7 +44,7 @@ env -i HOME="$work" PATH="$PATH" ARCANEOS_HOME="$work/keys" SSH_KEYS_FILE="$work
   ARCANEOS_INSTALL_PING=0 ARCANEOS_TIMEZONE=America/Los_Angeles OUT_ISO="$work/arcaneos.iso" \
   ARCANEOS_SKILLS="$work/skills" ARCANEOS_LAYER="${ARCANEOS_LAYER:-}" EXTRA_CMDLINE="console=tty0 console=ttyS0" "$root/stick/build.sh"
 
-echo "arcaneos-vm $(cut -d' ' -f1,2 "$work/keys/ssh_host_ed25519_key.pub")" >"$work/known_hosts"
+echo "arcaneos-vm $(cut -d' ' -f1,2 "$work/keys/ssh_host_ecdsa_key.pub")" >"$work/known_hosts"
 cat >"$work/ssh_config" <<EOF
 Host arcaneos-vm
   HostName 127.0.0.1

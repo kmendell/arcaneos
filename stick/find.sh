@@ -9,10 +9,10 @@
 # (find.sh writes that file: it trusts the build's host key for any address).
 set -euo pipefail
 keys=${ARCANEOS_HOME:-$HOME/.config/arcaneos}
-pub=$keys/ssh_host_ed25519_key.pub
+pub=$keys/ssh_host_ecdsa_key.pub
 [[ -s $pub ]] || { echo "find: no $pub; build a stick first" >&2; exit 2; }
 want=$(awk '{ print $2 }' "$pub")
-echo "* ssh-ed25519 $want" >"$keys/known_hosts"
+echo "* ecdsa-sha2-nistp384 $want" >"$keys/known_hosts"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -38,10 +38,10 @@ if [[ -n ${me:-} ]]; then
 fi
 [[ -s $tmp/candidates ]] || { echo "find: this machine has no network" >&2; exit 1; }
 
-# Ask every candidate for its ed25519 host key and keep the matches. The addresses go
+# Ask every candidate for its ECDSA host key and keep the matches. The addresses go
 # through a pipe, because Ubuntu 26.04 does not let ssh-keyscan open files (AppArmor).
 awk '{ print $1 }' "$tmp/candidates" | sort -u |
-  ssh-keyscan -T 3 -t ed25519 -f - 2>/dev/null | awk -v k="$want" '$3 == k { print $1 }' |
+  ssh-keyscan -T 3 -t ecdsa -f - 2>/dev/null | awk -v k="$want" '$3 == k { print $1 }' |
   sort -u >"$tmp/found" || true # it fails when no host answers
 [[ -s $tmp/found ]] || { echo "find: no arcaneOS box yet. The box's screen shows its address; try ssh <user>@<address>" >&2; exit 1; }
 grep -F -w -f "$tmp/found" "$tmp/candidates" | sort -u -k1,1

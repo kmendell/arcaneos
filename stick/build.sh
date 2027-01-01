@@ -296,11 +296,11 @@ grep -q . "$stage/arcaneos/authorized_keys" ||
 
 # The SSH host key every box from this machine uses (see ARCANEOS_HOME above).
 keys=${ARCANEOS_HOME:-$HOME/.config/arcaneos}
-if [[ ! -s $keys/ssh_host_ed25519_key ]]; then
+if [[ ! -s $keys/ssh_host_ecdsa_key ]]; then
   mkdir -p "$keys" && chmod 700 "$keys"
-  ssh-keygen -q -t ed25519 -N "" -C "arcaneOS box" -f "$keys/ssh_host_ed25519_key"
+  ssh-keygen -q -t ecdsa -b 384 -N "" -C "arcaneOS box" -f "$keys/ssh_host_ecdsa_key"
 fi
-cp "$keys/ssh_host_ed25519_key" "$keys/ssh_host_ed25519_key.pub" "$stage/arcaneos/"
+cp "$keys/ssh_host_ecdsa_key" "$keys/ssh_host_ecdsa_key.pub" "$stage/arcaneos/"
 
 # A link could bring a private file or folder of this computer, so a link stops the build.
 if [[ -n ${ARCANEOS_SKILLS:-} ]]; then
@@ -420,7 +420,7 @@ row WHAT FROM
 row "Login name" "$user"
 row "SSH public keys" "${SSH_KEYS_FILE:-https://github.com/${GITHUB_USER:-}.keys}"
 echo "  SSH keys that can log in: $(grep -c . "$stage/arcaneos/authorized_keys")"
-row "SSH host key" "$keys/ssh_host_ed25519_key"
+row "SSH host key" "$keys/ssh_host_ecdsa_key"
 if [[ -n ${ARCANEOS_SKILLS:-} ]]; then row "Agent skills" "$ARCANEOS_SKILLS"; fi
 if [[ -n ${ARCANEOS_PASSWORD_HASH:-} ]]; then row "Password hash" ARCANEOS_PASSWORD_HASH; fi
 echo

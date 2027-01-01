@@ -41,8 +41,8 @@ fi
 # The build's SSH host key, the only one sshd offers (00-arcaneos.conf), so the
 # setup machine knows the box before it boots.
 rm -f "$t"/etc/ssh/ssh_host_*
-install -m 600 "$src/ssh_host_ed25519_key" "$t/etc/ssh/ssh_host_ed25519_key"
-install -m 644 "$src/ssh_host_ed25519_key.pub" "$t/etc/ssh/ssh_host_ed25519_key.pub"
+install -m 600 "$src/ssh_host_ecdsa_key" "$t/etc/ssh/ssh_host_ecdsa_key"
+install -m 644 "$src/ssh_host_ecdsa_key.pub" "$t/etc/ssh/ssh_host_ecdsa_key.pub"
 
 # With the package layer, the newer kernel is there already. Without it, the kernel comes from
 # build.sh. The box boots the newer kernel by default because it is the newest.

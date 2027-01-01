@@ -17,9 +17,10 @@ gh auth token --hostname github.com >/dev/null 2>&1 || {
   exit 1
 }
 name=$(r hostname)
-# P-384, which is stronger than Ed25519. The OpenSSH of Ubuntu 26.04 has no post-quantum keys yet, but
-# its connections are post-quantum already. A box that has an Ed25519 key keeps it.
-key=$(r 'ls ~/.ssh/id_ed25519.pub 2>/dev/null || echo ~/.ssh/id_ecdsa.pub')
+# P-384, because OpenSSH advises against 256-bit curves such as Ed25519 until post-quantum keys are
+# practical. Those need OpenSSH 10.6, which Ubuntu 26.04 does not have, and GitHub refuses them. The
+# connections are post-quantum already.
+key=$(r 'echo ~/.ssh/id_ecdsa.pub')
 
 # gh: its own login. A copy of this machine's token would have more rights than the box
 # needs, and it stops working when gh here renews it. In a file, so fresh SSH and agent
@@ -35,7 +36,7 @@ fi
 gh api meta --jq '.ssh_keys[] | "github.com " + .' |
   r 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/known_hosts &&
      while read -r line; do grep -qxF "$line" ~/.ssh/known_hosts || echo "$line" >>~/.ssh/known_hosts; done'
-if ! r 'ssh -o BatchMode=yes -o ConnectTimeout=10 -T git@github.com </dev/null 2>&1 | grep -q "successfully authenticated"'; then
+if ! r "ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes -i ${key%.pub} -T git@github.com </dev/null 2>&1 | grep -q 'successfully authenticated'"; then
   r "test -e ${key%.pub} || ssh-keygen -q -t ecdsa -b 384 -N '' -C \"\$(whoami)@\$(hostname) GitHub\" -f ${key%.pub}"
   pub=$(mktemp)
   r "cat $key" >"$pub"
@@ -51,7 +52,7 @@ r "git config --global user.name $(printf %q "$git_name") && git config --global
 if [[ ${SIGN:-} == 1 ]]; then
   r "git config --global gpg.format ssh && git config --global user.signingkey $key &&
      git config --global commit.gpgsign true && git config --global tag.gpgsign true &&
-     echo \"\$(git config --global user.email) \$(cat $key)\" >~/.ssh/allowed_signers &&
+     echo \"\$(git config --global user.email) \$(cat $key)\" >>~/.ssh/allowed_signers && sort -uo ~/.ssh/allowed_signers ~/.ssh/allowed_signers &&
      git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers"
   pub=$(mktemp)
   r "cat $key" >"$pub"
