@@ -19,6 +19,19 @@ the diff does not: why, when to skip it, what it closes, and how to see that it 
 "New installs only" lists changes that an installed box cannot get, such as the disk
 layout.
 
+## v0.1.2
+
+Agents no longer take all cores of the PC.
+
+### On a box you already have
+
+**agent-cores: each agent of T3 Code gets 4 cores**
+- Why: Go starts one compiler for each core, so two agents that build made a PC with 8 cores slow
+- Do: install `/etc/systemd/user/t3code-.scope.d/50-cpu.conf` and `/etc/arcaneos/AGENTS.md`, and run
+  `systemctl --user daemon-reload`. For another number, change `CPUQuota`: 100% is one core
+- Restarts: nothing. Running agents get the limit too
+- Check: `systemctl --user show 't3code-*.scope' -p CPUQuotaPerSecUSec` prints `4s` for each agent
+
 ## v0.1.1
 
 T3 Code comes from the nightly channel now.

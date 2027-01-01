@@ -204,6 +204,11 @@ box 'set -e; d=$(mktemp -d); cd "$d"; git init -q; git config core.hooksPath own
   git commit -q --allow-empty --no-verify -m "feat: x" -m "Co-authored-by: Codex <noreply@openai.com>"
   test "$(git log -1 --format=%B)" = "feat: x"' || fail "Git does not keep an AI out of a commit"
 
+echo "== agent cores"
+# T3 Code starts each agent in a scope with such a name.
+box 'u=t3code-claude-test.scope; test "$(systemd-run --user --scope -q --unit $u systemctl --user show $u -p CPUQuotaPerSecUSec --value)" = 4s' ||
+  fail "an agent can take every core"
+
 echo "== containers"
 # The data must be on /home, because the root volume is small. An agent needs no sudo.
 box 'set -e
