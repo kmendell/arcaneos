@@ -50,7 +50,7 @@ Codex. Paste this:
 
 ```text
 Set up arcaneos for me. Run this command, then follow ~/arcaneos/setup/PLAYBOOK.md:
-sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
+sh -c 'd=$(mktemp -d ~/.arcaneos.XXXXXX) && curl -fsSL https://github.com/kmendell/arcaneos/releases/latest/download/arcaneos.tar.gz | tar xzf - -C "$d" && mv "$d/arcaneos" ~ && rmdir "$d"'
 If ~/arcaneos already exists, use that folder.
 ```
 
@@ -137,7 +137,7 @@ before you choose a PC.
 
 ## Help
 
-Open an [issue](https://github.com/kmendell/t3os/issues). Say which PC you have and
+Open an [issue](https://github.com/kmendell/arcaneos/issues). Say which PC you have and
 what its screen shows. In `~/arcaneos` on your own computer, run
 `bin/arcaneos-doctor --share arcaneos` and add what it prints. It hides names and addresses.
 Report security problems [in private](SECURITY.md).

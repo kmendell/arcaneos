@@ -72,7 +72,7 @@ elif prefix=$(git -C "$root" rev-parse --show-prefix 2>/dev/null) && [[ -z $pref
   commit=$(git -C "$root" rev-parse HEAD)
   changes=$(git -C "$root" status --porcelain -- stick bin docs README.md UPDATING.md VERSION)
 else
-  fail "cannot tell which commit $root is. Use a release (https://github.com/kmendell/t3os/releases) or a Git clone"
+  fail "cannot tell which commit $root is. Use a release (https://github.com/kmendell/arcaneos/releases) or a Git clone"
 fi
 modified=$([[ -z $changes ]] && echo false || echo true)
 name=arcaneos-$version${release_stage:+-$release_stage}-${commit:0:7}
@@ -146,7 +146,7 @@ fetch_layer() {
   [[ $hash =~ ^[0-9a-f]{64}$ ]] || fail "no SHA-256 in $here/layer.sha256"
   if [[ ! -s $file ]] || ! echo "$hash  $file" | check_sha 256 >/dev/null 2>&1; then
     echo "build: downloading the package layer (about 1.2 GB)"
-    download "https://github.com/kmendell/t3os/releases/download/v$version/arcaneos-packages.squashfs" "$file" "$hash" || {
+    download "https://github.com/kmendell/arcaneos/releases/download/v$version/arcaneos-packages.squashfs" "$file" "$hash" || {
       echo "build: WARNING: could not download the package layer. The installer works without it, but the PC then downloads all packages at its first start. Run this again to try again" >&2
       return 0
     }

@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         This is public. Do not paste passwords, keys, your Wi-Fi name, `build.env`, or files from `stick/.cache`.
-        Found a security problem? Use [private reporting](https://github.com/kmendell/t3os/security/advisories/new) instead.
+        Found a security problem? Use [private reporting](https://github.com/kmendell/arcaneos/security/advisories/new) instead.
         Search the open issues first. An agent on the PC can also send `arcaneos feedback`, but that is anonymous, so nobody can answer it.
   - type: textarea
     id: what

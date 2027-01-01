@@ -60,7 +60,7 @@ If the user wants to update an existing box, stop here and follow
 An agent on the box does that update.
 
 - `~/arcaneos/VERSION` has the version and its commit. Compare it with the newest
-  release: `curl -fsSL https://github.com/kmendell/t3os/releases/latest/download/VERSION`.
+  release: `curl -fsSL https://github.com/kmendell/arcaneos/releases/latest/download/VERSION`.
   If yours is older, rename `~/arcaneos`, download again, and move
   `stick/.cache/ubuntu-*.iso` into the new `stick/.cache/`. Move only that file: each
   release has its own package layer. Never unpack over an old folder. Old files can get
@@ -611,7 +611,7 @@ End with a short summary:
 - [Daily use](../docs/daily-use.md): how to watch agents, update, and remove arcaneOS.
 
 If something failed and you could not fix it, offer to write a bug report for
-https://github.com/kmendell/t3os/issues: what happened, the box hardware,
+https://github.com/kmendell/arcaneos/issues: what happened, the box hardware,
 `~/arcaneos/VERSION`, the box's `/var/lib/arcaneos/history.jsonl`, and the relevant log
 lines. Remove secrets, names, addresses and home folder paths. Issues are public.
 Show the user the full text, and let them post it.

@@ -1,6 +1,6 @@
 # Security
 
-Report a problem in private: [open a security report](https://github.com/kmendell/t3os/security/advisories/new).
+Report a problem in private: [open a security report](https://github.com/kmendell/arcaneos/security/advisories/new).
 Please do not open a public issue for it. Only the newest release gets fixes.
 
 ## What arcaneOS promises

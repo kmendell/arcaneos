@@ -74,7 +74,7 @@ DESKTOP_MCP = "/usr/local/lib/arcaneos/desktop_mcp.py"
 CLAUDE_MANAGED = Path("/etc/claude-code")
 CODEX_MANAGED = Path("/etc/codex/managed_config.toml")
 CDP_PORT = 9222
-RELEASES = "https://github.com/kmendell/t3os/releases"
+RELEASES = "https://github.com/kmendell/arcaneos/releases"
 CLOCK_REFERENCES = ("https://www.google.com", "https://www.cloudflare.com")
 PLAYWRIGHT_CHROMIUM = (  # (dir prefix, full browser, executable globs)
     ("chromium_headless_shell", False, ("chrome-headless-shell-*/chrome-headless-shell",
